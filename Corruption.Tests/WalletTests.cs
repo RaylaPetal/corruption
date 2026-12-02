@@ -47,14 +47,14 @@ public class WalletTests
     }
 
     [Theory]
-    [InlineData(2, 5)]
-    [InlineData(26, 15)]
-    [InlineData(95, 35)]
+    [InlineData(2, 4)]
+    [InlineData(26, 12)]
+    [InlineData(95, 28)]
     public void LevelPays(int level, int sins) => Assert.Equal(sins, Sins.ForLevel(level));
 
     [Theory]
-    [InlineData(RewardKind.Daily, 15)]
-    [InlineData(RewardKind.Weekly, 60)]
+    [InlineData(RewardKind.Daily, 12)]
+    [InlineData(RewardKind.Weekly, 50)]
     [InlineData(RewardKind.Achievement, 100)]
     public void RewardsPay(RewardKind kind, int sins) => Assert.Equal(sins, Sins.ForReward(kind));
 

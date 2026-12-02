@@ -179,7 +179,7 @@ Text above the nameplate is the main readout, so the state shows in the world in
 
 Bonuses are multipliers in the XP formula, and being watched is detected from nearby players who target you or your partner.
 
-**Daily and weekly goals.** Each character gets 3 of each, picked from larger pools: time in scenes, climaxes, being watched, a partner's climax, different animations, different partners, and days with a scene. Dailies reset at UTC midnight, weeklies on Monday. Each pays its XP once, plus Sins: 15 for a daily and 60 for a weekly. None depend on Cummy, so they can always be completed. Completing a goal or achievement shows a popup and plays a game sound, both adjustable in Settings.
+**Daily and weekly goals.** Each character gets 3 of each, picked from larger pools: time in scenes, climaxes, being watched, a partner's climax, different animations, different partners, and days with a scene. Dailies reset at UTC midnight, weeklies on Monday. Each pays its XP once, plus Sins: 12 for a daily and 50 for a weekly. An unfinished daily can be rerolled for Sins: see Sins and the shop. None depend on Cummy, so they can always be completed. Completing a goal or achievement shows a popup and plays a game sound, both adjustable in Settings.
 
 **Achievements.** These unlock permanently and pay their XP once, plus 100 Sins:
 
@@ -200,7 +200,7 @@ Bonuses are multipliers in the XP formula, and being watched is detected from ne
 | Expecting / Labour of Love / Brood Mother | Conceive / give birth / give birth 3 times |
 | Sire | Father a child |
 | Soulmates | Reach bond level 5 |
-| Big Spender | Spend 1,000 Sins in the shop |
+| Big Spender | Spend 3,000 Sins in the shop |
 | Devout | Check in 14 days in a row |
 
 Generous used to count layers given. Since each client now layers itself, the giver can't count them, so it counts partners' climaxes instead, under the same id.
@@ -221,7 +221,7 @@ Generous used to count layers given. Since each client now layers itself, the gi
   | --- | --- | --- |
   | 1 | bonding | Bonded: ×1.25 XP |
   | 2 | 1 hour | In tune: arousal ×1.1 |
-  | 3 | 3 hours | Together: both climaxing within 30 s pays 60 XP and 30 Sins, once per pair |
+  | 3 | 3 hours | Together: both climaxing within 30 s pays 60 XP and 20 Sins, once per pair |
   | 4 | 6 hours | Fertile bond: conception ×1.5 |
   | 5 | 12 hours | Devoted: ×1.35 XP, refractory halved |
 - **Marked (Cummy).** While Cummy layers are on your body, +3% XP per layer stage, capped at 1.3. Layers count however they got there, drips included. Cleaning up ends the bonus. This is the "corruption you wear" loop.
@@ -232,32 +232,45 @@ Generous used to count layers given. Since each client now layers itself, the gi
 **Sins** are each character's currency, never scaled by difficulty:
 - a daily check-in on the first login of a UTC day: 20, plus 5 per day in a row after the first, up to 50
 - 1 per minute of verified scene
-- 5 × (tier number + 1) per level gained
-- 15 per daily goal, 60 per weekly goal, 100 per achievement
-- 10 per satisfied craving, 150 per birth, 30 for climaxing together
+- 4 × (tier number + 1) per level gained
+- 12 per daily goal, 50 per weekly goal, 100 per achievement
+- 10 per satisfied craving, 150 per birth, 20 for climaxing together
 
 Prestige keeps them, and a profile reset empties them with the inventory.
+
+**Balance.** A simulation of three kinds of player set these amounts. A casual player (30 minutes on about 4 days a week) earns about 45 Sins a day, mostly from the check-in, which is why the check-in and scene pay stay generous. An average player (an hour on about 6 days a week) earns about 180, and a heavy player (two and a half hours every day) about 350. Items are priced for one or two a session. Titles are something to save toward for weeks or months. Indulgences take whatever is left, since their cost keeps climbing and prestige starts them over.
+
+**Spending beyond items:**
+- **Shop titles**, bought for good: Tease 400, Tireless 800, Lone Wolf 1,000, Harlot 1,200, Sinner 1,500 (cosmetic), Heretic 2,500 (rerolls cost half), Courtesan 3,000 (scene Sins ×1.4), Profane 4,000 (timed items last ×1.15), Fallen Angel 6,000 with 1 star (Indulgences cost 20% less), and Unholy 10,000 (cosmetic).
+- **Indulgences**: ranks of +2% tick XP each. Rank n+1 costs 300 × 1.35ⁿ, to the nearest 5. Prestige resets them to 0.
+- **Goal reroll**: swaps an unfinished daily goal for another the character can meet, with no progress. It costs 40, doubling with each further reroll that UTC day, and a goal rerolled away doesn't come back that day.
+- **Absolution** (decay on only): 200 Sins for 3 days with nothing fading, stacking up to 14 days ahead. The decay grace counts from when it ends, so buying it before a break holds fading off for its length plus the usual grace.
 
 **The shop** sells items into an inventory. Using one starts it. A timed item used again extends it, up to four times its duration from now. Opposites cancel: Aphrodisiac and Numbing Balm, and Fertility Charm and Contraceptive Pill. An item that can't apply right now isn't used up. Effects run in real time, including offline.
 
 | Item | Sins | Effect | Lasts |
 | --- | --- | --- | --- |
-| Aphrodisiac | 40 | Arousal ×1.5 | 30 min |
-| Numbing Balm | 40 | Arousal ×0.6, for longer scenes | 30 min |
-| Lust Incense | 80 | Tick XP ×1.25 | 60 min |
-| Exhibitionist's Perfume | 60 | Watchers count twice | 60 min |
-| Fatigue Salve | 50 | No fatigue | 30 min |
-| Afterglow Wine | 50 | Refractory halved | 60 min |
-| Hair Trigger | 70 | `/corr climax` from 40 arousal | 1 use |
-| Cum Magnet | 60 | A partner's climax layers two parts | 3 uses |
-| Streak Charm | 100 | A missed day doesn't halve the streak | 1 use |
-| Fertility Charm (carry) | 60 | Conception ×2 | 24 h |
-| Virility Tonic (breed) | 60 | Partners' conception ×1.5, shown in the body tag | 24 h |
-| Contraceptive Pill (carry) | 30 | No conception | 24 h |
-| Morning-After Pill (carry) | 80 | Ends a pregnancy under 24 h old | instant |
-| Hormone Tea (carry) | 60 | Jumps the cycle to its fertile window | instant |
-| Swift Labour (carry) | 120 | Takes 2 days off the pregnancy | instant |
-| Craving Treat (carry) | 25 | Satisfies today's craving | instant |
+| Aphrodisiac | 50 | Arousal ×1.5 | 30 min |
+| Numbing Balm | 50 | Arousal ×0.6, for longer scenes | 30 min |
+| Lust Incense | 100 | Tick XP ×1.25 | 60 min |
+| Exhibitionist's Perfume | 75 | Watchers count twice | 60 min |
+| Fatigue Salve | 65 | No fatigue | 30 min |
+| Afterglow Wine | 65 | Refractory halved | 60 min |
+| Hair Trigger | 90 | `/corr climax` from 40 arousal | 1 use |
+| Cum Magnet | 75 | A partner's climax layers two parts | 3 uses |
+| Streak Charm | 125 | A missed day doesn't halve the streak | 1 use |
+| Fertility Charm (carry) | 75 | Conception ×2 | 24 h |
+| Virility Tonic (breed) | 75 | Partners' conception ×1.5, shown in the body tag | 24 h |
+| Contraceptive Pill (carry) | 40 | No conception | 24 h |
+| Pregnancy Test (carry) | 20 | Says whether you're pregnant | instant |
+| Morning-After Pill (carry) | 100 | Ends a pregnancy under 24 h old | instant |
+| Hormone Tea (carry) | 75 | Jumps the cycle to its fertile window | instant |
+| Swift Labour (carry) | 150 | Takes 2 days off the pregnancy | instant |
+| Craving Treat (carry) | 30 | Satisfies today's craving | instant |
+| Toy | 65 | Solo arousal ×1.3 | 30 min |
+| Do Not Disturb Sign | 75 | 20 more solo minutes today | instant |
+| Vanity Mirror | 65 | Solo scenes count one watcher | 60 min |
+| Afterglow Candle | 90 | Solo climaxes pay full XP | 2 uses |
 
 ## Pregnancy
 

@@ -10,6 +10,8 @@ namespace Corruption.Windows;
 /// The Goals page: dailies, weeklies and achievements.
 public sealed partial class MainWindow
 {
+    private string? goalMessage;
+
     private void DrawGoals(SceneEngine engine)
     {
         var data = engine.Save.Goals;
@@ -17,14 +19,15 @@ public sealed partial class MainWindow
         Theme.CardBox("daily", () =>
         {
             Theme.Heading(FontAwesomeIcon.Sun, "Daily");
-            DrawGoalList(data.Daily);
+            DrawGoalList(data.Daily, engine, now);
             Theme.MutedText($"New goals in {Remaining(now.Date.AddDays(1) - now)}");
+            if (goalMessage is { } message) ImGui.TextColored(Theme.Warning, message);
         }, stripe: Theme.Pink);
 
         Theme.CardBox("weekly", () =>
         {
             Theme.Heading(FontAwesomeIcon.CalendarAlt, "Weekly");
-            DrawGoalList(data.Weekly);
+            DrawGoalList(data.Weekly, null, now);
             Theme.MutedText($"New goals in {Remaining(GoalBook.StartOfWeek(now).AddDays(7) - now)}");
         }, stripe: Theme.Violet);
 
@@ -37,21 +40,46 @@ public sealed partial class MainWindow
         });
     }
 
-    private static void DrawGoalList(List<GoalState> goals)
+    /// <paramref name="rerollWith"/>: the engine for dailies, which can be rerolled; null for weeklies.
+    private void DrawGoalList(List<GoalState> goals, SceneEngine? rerollWith, DateTime now)
     {
         if (goals.Count == 0) Theme.MutedText("Your goals appear once you're logged in.");
-        foreach (var goal in goals)
+        var price = rerollWith?.RerollPrice(now) ?? 0;
+        for (var index = 0; index < goals.Count; index++)
         {
+            var goal = goals[index];
             if (GoalCatalog.Find(goal.Id) is not { } def) continue;
             Theme.Icon(goal.Done ? FontAwesomeIcon.CheckCircle : FontAwesomeIcon.Circle, goal.Done ? Theme.Good : Theme.Faint);
             ImGui.SameLine();
             if (goal.Done) ImGui.TextColored(Theme.Good, def.Text);
             else ImGui.TextUnformatted(def.Text);
             ImGui.SameLine();
-            Theme.MutedWrapped($"+{def.Xp:0} XP");
+            // A reroll button sits on the same line, so the XP doesn't wrap under it.
+            if (rerollWith is { } engine && !goal.Done && engine.Save.Setup is not null)
+            {
+                Theme.MutedText($"+{def.Xp:0} XP");
+                DrawReroll(engine, index, price, now);
+            }
+            else Theme.MutedWrapped($"+{def.Xp:0} XP");
             if (!goal.Done)
                 Theme.GradientBar((float)goal.Progress / def.Target, Theme.VioletDeep, Theme.Pink, ProgressText(def.Kind, goal.Progress, def.Target), 14f * Scale);
         }
+    }
+
+    private void DrawReroll(SceneEngine engine, int index, long price, DateTime now)
+    {
+        var label = $"{price} Sins";
+        ImGui.SameLine();
+        Theme.AlignRight(Theme.IconButtonWidth(FontAwesomeIcon.Dice, label));
+        var afford = engine.Save.Wallet.Sins >= price;
+        if (!afford) ImGui.BeginDisabled();
+        if (Theme.PrimaryButton(FontAwesomeIcon.Dice, $"{label}##reroll{index}"))
+            goalMessage = engine.RerollGoal(index, now);
+        if (!afford) ImGui.EndDisabled();
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+            ImGui.SetTooltip(afford
+                ? "Reroll: swap this goal for another. Each reroll today costs twice the last."
+                : $"You need {price - engine.Save.Wallet.Sins} more Sins to reroll.");
     }
 
     private static void DrawAchievement(CharacterSave save, AchievementDef achievement, bool earned)

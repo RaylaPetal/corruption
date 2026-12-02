@@ -278,8 +278,8 @@ public class PersonaEffectTests
     }
 
     [Theory]
-    [InlineData(PersonaIds.Thrifty, ItemIds.LustIncense, 68)]
-    [InlineData(PersonaIds.Lightweight, ItemIds.LustIncense, 92)]
+    [InlineData(PersonaIds.Thrifty, ItemIds.LustIncense, 85)]
+    [InlineData(PersonaIds.Lightweight, ItemIds.LustIncense, 115)]
     public void TraitPrices(string trait, string item, int price)
     {
         var save = new CharacterSave { Setup = new ProfileSetup { Personality = PersonaIds.Easygoing, Traits = [trait] } };
@@ -291,9 +291,9 @@ public class PersonaEffectTests
     {
         var save = new CharacterSave { Setup = new ProfileSetup { Personality = PersonaIds.Easygoing, Traits = [PersonaIds.Fertile] } };
         PregnancyBook.Enable(save.Pregnancy, true, false, 1, EngineRig.T0);
-        Assert.Equal(60, ItemBook.PriceFor(save, ItemCatalog.Find(ItemIds.Contraceptive)!));
-        Assert.Equal(160, ItemBook.PriceFor(save, ItemCatalog.Find(ItemIds.MorningAfter)!));
-        Assert.Equal(60, ItemBook.PriceFor(save, ItemCatalog.Find(ItemIds.FertilityCharm)!));
+        Assert.Equal(80, ItemBook.PriceFor(save, ItemCatalog.Find(ItemIds.Contraceptive)!));
+        Assert.Equal(200, ItemBook.PriceFor(save, ItemCatalog.Find(ItemIds.MorningAfter)!));
+        Assert.Equal(75, ItemBook.PriceFor(save, ItemCatalog.Find(ItemIds.FertilityCharm)!));
     }
 
     [Fact]

@@ -255,7 +255,7 @@ public class TitleBonusTests
     public void SoulmatesDoublesTheTogetherPay()
     {
         var r = ClimaxTogether("soulmates", 5);
-        Assert.Contains(r.Host.Notes, n => n.Contains("climaxed together. +60 Sins."));
+        Assert.Contains(r.Host.Notes, n => n.Contains("climaxed together. +40 Sins."));
     }
 
     [Fact]
@@ -292,13 +292,13 @@ public class TitleBonusTests
     {
         var save = new CharacterSave { Setup = new ProfileSetup() };
         var incense = ItemCatalog.Find(ItemIds.LustIncense)!;
-        Assert.Equal(80, ItemBook.PriceFor(save, incense));
+        Assert.Equal(100, ItemBook.PriceFor(save, incense));
         save.Titles.Unlocked.Add("big_spender");
         save.Titles.Equipped = "big_spender";
-        Assert.Equal(76, ItemBook.PriceFor(save, incense));
-        Assert.Equal(38, ItemBook.PriceFor(save, ItemCatalog.Find(ItemIds.Aphrodisiac)!));
+        Assert.Equal(95, ItemBook.PriceFor(save, incense));
+        Assert.Equal(48, ItemBook.PriceFor(save, ItemCatalog.Find(ItemIds.Aphrodisiac)!));
 
-        save.Wallet.Sins = 76;
+        save.Wallet.Sins = 95;
         Assert.Null(ItemBook.Buy(save, ItemIds.LustIncense));
         Assert.Equal(0, save.Wallet.Sins);
     }

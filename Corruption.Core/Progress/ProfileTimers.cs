@@ -6,13 +6,15 @@ public enum ProfileStatus { NeedsSetup, Earning, Waiting, Idle, Paused, Hidden, 
 /// <param name="SinceLastScene">Null when there's never been a verified scene.</param>
 /// <param name="UntilDecay">Time until fading starts. Null when decay is Off, never played, or already fading.</param>
 /// <param name="UntilNextFade">While fading, time until the next day's fade.</param>
+/// <param name="AbsolvedFor">Time left on Absolution. Null when not absolved or decay is Off.</param>
 public readonly record struct ProfileTimes(
     bool NeverPlayed,
     bool DecayOff,
     bool Fading,
     TimeSpan? SinceLastScene,
     TimeSpan? UntilDecay,
-    TimeSpan? UntilNextFade);
+    TimeSpan? UntilNextFade,
+    TimeSpan? AbsolvedFor = null);
 
 public static class ProfileTimers
 {
@@ -26,8 +28,9 @@ public static class ProfileTimers
         TimeSpan? since = neverPlayed || save.LastVerifiedUtc == default ? null : Max(TimeSpan.Zero, now - save.LastVerifiedUtc);
         if (decayOff || save.LastVerifiedUtc == default) return new ProfileTimes(neverPlayed, decayOff, false, since, null, null);
 
-        var graceEnd = save.LastVerifiedUtc.AddHours(setup.DecayRule.GraceHours);
-        if (now < graceEnd) return new ProfileTimes(neverPlayed, false, false, since, graceEnd - now, null);
+        TimeSpan? absolved = save.AbsolvedUntilUtc > now ? save.AbsolvedUntilUtc - now : null;
+        var graceEnd = Progression.GraceStart(save).AddHours(setup.DecayRule.GraceHours);
+        if (now < graceEnd) return new ProfileTimes(neverPlayed, false, false, since, graceEnd - now, null, absolved);
 
         var start = save.FadedThroughUtc > graceEnd ? save.FadedThroughUtc : graceEnd;
         var days = Math.Max(0, Math.Floor((now - start).TotalDays));

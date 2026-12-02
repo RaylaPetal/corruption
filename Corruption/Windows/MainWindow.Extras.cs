@@ -61,6 +61,12 @@ public sealed partial class MainWindow
                 ImGui.TextColored(Theme.Warning, $"Fading. Next fade in {ProfileTimers.Describe(next)}. A scene stops it.");
             else if (times.UntilDecay is { } until) ImGui.TextUnformatted($"Decay starts in {ProfileTimers.Describe(until)}");
             else Theme.MutedText("Decay starts after your first scene");
+            if (times.AbsolvedFor is { } absolved)
+            {
+                Theme.Icon(FontAwesomeIcon.Dove, Theme.Good);
+                ImGui.SameLine();
+                ImGui.TextColored(Theme.Good, $"Absolved for {ProfileTimers.Describe(absolved)}: nothing fades until then");
+            }
 
             var wallet = save.Wallet;
             Theme.Icon(FontAwesomeIcon.Gem, Theme.PinkSoft);

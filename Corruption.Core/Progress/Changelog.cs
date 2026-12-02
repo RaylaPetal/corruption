@@ -9,6 +9,15 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<ChangelogEntry> Entries =
     [
+        new("0.3.8.0",
+        [
+            "Sins: there's more to spend them on, and things cost more. Items cost about a quarter more, and level-ups, goals and climaxing together pay a little less. The daily check-in and scene time pay the same as before.",
+            "Shop titles: ten now, from 400 to 10,000 Sins. New: Sinner, Heretic (half-price rerolls), Courtesan (scene time pays ×1.4 Sins), Profane (items last longer) and Fallen Angel (cheaper Indulgences, needs a star). Unholy is the top title at 10,000. Titles you already bought are yours to keep.",
+            "Indulgences: buy ranks in the shop for +2% scene XP each. Every rank costs more than the last, and prestige starts them over.",
+            "Goals: reroll an unfinished daily goal from the Goals page. The first reroll each day costs 40 Sins, and each one after that costs twice as much.",
+            "Absolution: going away? Buy 3 days with nothing fading for 200 Sins, up to 14 days, and decay still waits its usual time after. Only with decay on.",
+            "Big Spender now needs 3,000 Sins spent. Anyone who already has it keeps it.",
+        ]),
         new("0.3.7.0",
         [
             "Cummy: a partner's climax now lands on the right side of a body that's lying down or bent over, not just a standing one, so lying on your back takes it on the front.",

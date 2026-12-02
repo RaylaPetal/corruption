@@ -516,7 +516,7 @@ public class SoloSceneTests
     [Fact]
     public void LoneWolfIsSold()
     {
-        var save = new CharacterSave { Titles = new TitleSave { Initialized = true }, Wallet = { Sins = 900 } };
+        var save = new CharacterSave { Titles = new TitleSave { Initialized = true }, Wallet = { Sins = 1100 } };
         Assert.True(TitleBook.Buy(save, TitleCatalog.Find("shop_lone_wolf")!));
         Assert.Equal(100, save.Wallet.Sins);
     }

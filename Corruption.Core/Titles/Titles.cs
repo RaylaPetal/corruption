@@ -35,8 +35,13 @@ public static partial class TitleCatalog
     private static TitleDef Earned(string achievement, string name, string effect, Modifiers bonus, TitleSource source = TitleSource.Achievement)
         => new(achievement, name, source, "", effect, bonus, Achievement: achievement);
 
-    private static TitleDef Shop(string id, string name, int price, string effect, Modifiers bonus)
-        => new(id, name, TitleSource.Shop, $"Buy it in the shop for {price} Sins", effect, bonus, Price: price);
+    /// <paramref name="stars"/>: stars needed before it can be bought.
+    private static TitleDef Shop(string id, string name, int price, string effect, Modifiers bonus, int stars = 0)
+        => new(id, name, TitleSource.Shop,
+            stars > 0 ? $"Buy it in the shop for {price} Sins, with {StarText(stars)}" : $"Buy it in the shop for {price} Sins",
+            effect, bonus, Stars: stars, Price: price);
+
+    public static string StarText(int stars) => stars == 1 ? "1 star" : $"{stars} stars";
 
     public static readonly IReadOnlyList<TitleDef> All =
     [
@@ -100,13 +105,19 @@ public static partial class TitleCatalog
         Earned("caught_in_the_act", "Caught in the Act", "Watchers count ×1.5 in solo scenes", new Modifiers { SoloWatcherCount = 1.5 }, TitleSource.Hidden),
 
         Shop("shop_tease", "Tease", 400, "/corr climax works from 60 arousal", new Modifiers { ManualClimaxMinimum = 60 }),
-        Shop("shop_harlot", "Harlot", 500, "Scene time pays ×1.25 Sins", new Modifiers { SceneSins = 1.25 }),
-        Shop("shop_tireless", "Tireless", 600, "Fatigue starts 3 minutes later", new Modifiers { FatigueGraceMinutes = 3 }),
-        Shop("shop_unholy", "Unholy", 2000, "", Modifiers.None),
-        Shop("shop_lone_wolf", "Lone Wolf", 800, "Arousal builds ×1.15 as fast in solo scenes", new Modifiers { SoloArousal = 1.15 }),
+        Shop("shop_harlot", "Harlot", 1200, "Scene time pays ×1.25 Sins", new Modifiers { SceneSins = 1.25 }),
+        Shop("shop_tireless", "Tireless", 800, "Fatigue starts 3 minutes later", new Modifiers { FatigueGraceMinutes = 3 }),
+        Shop("shop_unholy", "Unholy", 10000, "", Modifiers.None),
+        Shop("shop_lone_wolf", "Lone Wolf", 1000, "Arousal builds ×1.15 as fast in solo scenes", new Modifiers { SoloArousal = 1.15 }),
+        Shop("shop_sinner", "Sinner", 1500, "", Modifiers.None),
+        Shop("shop_heretic", "Heretic", 2500, "Goal rerolls cost half", new Modifiers { RerollPrice = 0.5 }),
+        Shop("shop_courtesan", "Courtesan", 3000, "Scene time pays ×1.4 Sins", new Modifiers { SceneSins = 1.4 }),
+        Shop("shop_profane", "Profane", 4000, "Timed items last ×1.15", new Modifiers { ItemDuration = 1.15 }),
+        Shop("shop_fallen_angel", "Fallen Angel", 6000, "Indulgence ranks cost 20% less", new Modifiers { IndulgencePrice = 0.8 }, stars: 1),
     ];
 
     public const string Unholy = "shop_unholy";
+    public const string Sinner = "shop_sinner";
 
     public static TitleDef? Find(string? id) => id is null ? null : All.FirstOrDefault(t => t.Id == id);
 
@@ -164,6 +175,7 @@ public static class TitleBook
     public static string? BuyRefusal(CharacterSave save, TitleDef title)
         => title.Source != TitleSource.Shop ? "That title isn't for sale."
             : IsUnlocked(save, title.Id) ? "You already own it."
+            : save.Prestige < title.Stars ? $"{title.Name} needs {TitleCatalog.StarText(title.Stars)}."
             : save.Wallet.Sins < title.Price ? $"You need {title.Price - save.Wallet.Sins} more Sins."
             : null;
 

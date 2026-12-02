@@ -54,6 +54,11 @@ public sealed class GoalSave
     /// What's already counted this period for the goals that only count something once.
     public HashSet<string> DaySeen { get; set; } = [];
     public HashSet<string> WeekSeen { get; set; } = [];
+
+    /// The UTC day rerolls are counted for, how many there have been, and the goals rerolled away that day.
+    public string RerollDayKey { get; set; } = "";
+    public int RerollsToday { get; set; }
+    public HashSet<string> RerolledAway { get; set; } = [];
 }
 
 /// <param name="Hidden">Shown as "???" until earned.</param>
@@ -72,6 +77,9 @@ public static class GoalCatalog
 {
     public const int DailyCount = 3;
     public const int WeeklyCount = 3;
+
+    /// The first reroll of a day. Each further one that day costs twice the one before.
+    public const int RerollBase = 40;
 
     private static bool Pregnant(CharacterSave s) => s.Pregnancy.Enabled && PregnancyBook.IsConfirmed(s.Pregnancy);
 
@@ -157,7 +165,7 @@ public static class GoalCatalog
         new("brood_mother", "Brood Mother", "Give birth 3 times", 2500, 3, s => s.Pregnancy.Births),
         new("sire", "Sire", "Father a child", 500, 1, s => s.Pregnancy.Fathered),
         new("soulmates", "Soulmates", "Reach bond level 5", 1500, 5, s => s.BondFormed ? BondLevels.LevelOf(s.BondSeconds) : 0),
-        new("big_spender", "Big Spender", "Spend 1,000 Sins in the shop", 500, 1000, s => s.Wallet.SpentTotal),
+        new("big_spender", "Big Spender", "Spend 3,000 Sins in the shop", 500, 3000, s => s.Wallet.SpentTotal),
         new("devout", "Devout", "Check in 14 days in a row", 750, 14, s => s.Wallet.CheckInStreak),
 
         // Higher tiers. Only the next one is shown until it's earned.
@@ -242,6 +250,49 @@ public sealed class GoalBook(CharacterSave save)
             Data.Weekly = Pick(GoalCatalog.Weekly, GoalCatalog.WeeklyCount, week);
             Data.WeekSeen.Clear();
         }
+    }
+
+    private static string DayKey(DateTime now) => now.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    /// What rerolling a daily goal costs now: 40, doubling with each reroll today, times the title's price factor, rounded up.
+    public long RerollPrice(DateTime now)
+    {
+        var count = Data.RerollDayKey == DayKey(now) ? Data.RerollsToday : 0;
+        var price = GoalCatalog.RerollBase * Math.Pow(2, Math.Min(count, 40)) * ModifierBook.For(save).RerollPrice;
+        return (long)Math.Min(1e15, Math.Ceiling(price - 1e-9));
+    }
+
+    /// Swaps today's daily goal at <paramref name="index"/> for another the character can meet, with no progress, for
+    /// <see cref="RerollPrice"/>. Null when done, otherwise why not, with nothing taken.
+    public string? Reroll(int index, DateTime now)
+    {
+        if (save.Setup is null) return "Finish your profile setup first.";
+        Roll(now);
+        if (index < 0 || index >= Data.Daily.Count) return "There's no such goal.";
+        var goal = Data.Daily[index];
+        if (goal.Done) return "Completed goals can't be rerolled.";
+
+        var day = DayKey(now);
+        if (Data.RerollDayKey != day)
+        {
+            Data.RerollDayKey = day;
+            Data.RerollsToday = 0;
+            Data.RerolledAway.Clear();
+        }
+        var today = Data.Daily.Select(g => g.Id).ToHashSet();
+        var candidates = GoalCatalog.Daily
+            .Where(g => g.Eligible?.Invoke(save) != false && !today.Contains(g.Id) && !Data.RerolledAway.Contains(g.Id) && g.Id != goal.Id)
+            .ToArray();
+        if (candidates.Length == 0) return "There's no other goal to pick today.";
+
+        var price = RerollPrice(now);
+        if (!Sins.TrySpend(save.Wallet, price)) return $"You need {price - save.Wallet.Sins} more Sins to reroll.";
+
+        Data.RerolledAway.Add(goal.Id);
+        Data.RerollsToday++;
+        var random = new Random(Data.Seed ^ StableHash($"{day}:reroll{Data.RerollsToday}"));
+        Data.Daily[index] = new GoalState { Id = candidates[random.Next(candidates.Length)].Id };
+        return null;
     }
 
     public static DateTime StartOfWeek(DateTime now)

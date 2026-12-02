@@ -27,7 +27,7 @@ public class ItemTests
     {
         var save = new CharacterSave { Setup = new ProfileSetup(), Wallet = { Sins = 100 } };
         Assert.Null(ItemBook.Buy(save, ItemIds.Aphrodisiac));
-        Assert.Equal(60, save.Wallet.Sins);
+        Assert.Equal(50, save.Wallet.Sins);
         Assert.Equal(1, ItemBook.Owned(save, ItemIds.Aphrodisiac));
     }
 
@@ -35,7 +35,7 @@ public class ItemTests
     public void TooFewSins()
     {
         var save = new CharacterSave { Setup = new ProfileSetup(), Wallet = { Sins = 20 } };
-        Assert.Contains("60 more Sins", ItemBook.Buy(save, ItemIds.LustIncense));
+        Assert.Contains("80 more Sins", ItemBook.Buy(save, ItemIds.LustIncense));
         Assert.Equal(20, save.Wallet.Sins);
         Assert.Empty(save.Inventory);
     }

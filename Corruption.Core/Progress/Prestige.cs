@@ -9,12 +9,13 @@ public static class PrestigeRules
             : save.Level < b.LevelCap ? $"Prestige needs level {b.LevelCap} (you're level {save.Level})."
             : null;
 
-    /// Back to level 1 with no XP or arousal, plus a star. Everything else stays. False when refused.
+    /// Back to level 1 with no XP, arousal or Indulgences, plus a star. Everything else stays. False when refused.
     public static bool Apply(CharacterSave save, DateTime now, Balance b)
     {
         if (Refusal(save, b) is not null) return false;
         save.Level = 1;
         save.Xp = 0;
+        save.IndulgenceRank = 0;
         save.Arousal = 0;
         save.ArousalAnchorUtc = now;
         save.Prestige++;

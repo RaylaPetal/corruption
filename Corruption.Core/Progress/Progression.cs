@@ -67,18 +67,22 @@ public static class Progression
         _ => 95,
     };
 
+    /// Where the decay grace counts from: the last verified tick, or the end of Absolution if that's later.
+    public static DateTime GraceStart(CharacterSave save)
+        => save.AbsolvedUntilUtc > save.LastVerifiedUtc ? save.AbsolvedUntilUtc : save.LastVerifiedUtc;
+
     public static bool IsFading(CharacterSave save, DateTime now)
-        => save.Setup is { } setup && save.LastVerifiedUtc != default && now >= save.LastVerifiedUtc.AddHours(Math.Min(setup.DecayRule.GraceHours, 1e6))
+        => save.Setup is { } setup && save.LastVerifiedUtc != default && now >= GraceStart(save).AddHours(Math.Min(setup.DecayRule.GraceHours, 1e6))
            && setup.Decay != DecayMode.Off;
 
-    /// Takes off whole days of fading owed since the last verified tick, covering time offline. Never below the first
+    /// Takes off whole days of fading owed since the grace ran out, covering time offline. Never below the first
     /// level of the current tier. True when the level dropped.
     public static bool ApplyFading(CharacterSave save, DateTime now, Balance b)
     {
         if (!IsFading(save, now)) return false;
 
         var (grace, share) = save.Setup!.DecayRule;
-        var start = save.LastVerifiedUtc.AddHours(grace);
+        var start = GraceStart(save).AddHours(grace);
         if (save.FadedThroughUtc > start) start = save.FadedThroughUtc;
         var days = (int)Math.Min(Math.Floor((now - start).TotalDays), 3650);
         if (days < 1) return false;
@@ -178,11 +182,12 @@ public static class Progression
 /// Each factor of a tick's XP. 1 means no effect.
 public readonly record struct TickFactors(double Level, double Partner, double Watchers, double Streak, double Fatigue,
     double Bonded = 1, double Marked = 1, double Prestige = 1, double Items = 1, double Pregnancy = 1, double Title = 1,
-    double Persona = 1, double Solo = 1)
+    double Persona = 1, double Solo = 1, double Indulgence = 1)
 {
     public static readonly TickFactors None = new(1, 1, 1, 1, 1);
 
-    public double Total => Level * Partner * Watchers * Streak * Fatigue * Bonded * Marked * Prestige * Items * Pregnancy * Title * Persona * Solo;
+    public double Total => Level * Partner * Watchers * Streak * Fatigue * Bonded * Marked * Prestige * Items * Pregnancy * Title * Persona * Solo
+        * Indulgence;
 }
 
 /// Who counts as watching: near the scene, and either targeting it or close by and facing it. Only a count is used, and

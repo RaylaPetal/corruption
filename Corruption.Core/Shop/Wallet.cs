@@ -26,13 +26,13 @@ public static class Sins
     public const int CheckInPerDay = 5;
     public const int CheckInCap = 50;
     public const int PerSceneMinute = 1;
-    public const int PerLevelPerTier = 5;
-    public const int DailyGoal = 15;
-    public const int WeeklyGoal = 60;
+    public const int PerLevelPerTier = 4;
+    public const int DailyGoal = 12;
+    public const int WeeklyGoal = 50;
     public const int Achievement = 100;
     public const int Craving = 10;
     public const int Birth = 150;
-    public const int Together = 30;
+    public const int Together = 20;
 
     /// The day's check-in, once per UTC day. 0 when it's already been paid today.
     public static int CheckIn(Wallet wallet, DateTime now)
@@ -58,7 +58,7 @@ public static class Sins
         return minutes * PerSceneMinute;
     }
 
-    /// Reaching <paramref name="level"/>: 5 times (tier number + 1).
+    /// Reaching <paramref name="level"/>: 4 times (tier number + 1).
     public static int ForLevel(int level) => PerLevelPerTier * ((int)Progression.TierOf(level) + 1);
 
     public static int ForReward(RewardKind kind) => kind switch

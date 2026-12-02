@@ -86,7 +86,7 @@ public class TitleTests
     public void AResetClearsEveryTitle()
     {
         var save = Ready();
-        save.Wallet.Sins = 2000;
+        save.Wallet.Sins = 10000;
         Assert.True(TitleBook.Buy(save, TitleCatalog.Find(TitleCatalog.Unholy)!));
         save.Titles.Equipped = TitleCatalog.Unholy;
         save.ResetProgress(T0);
@@ -98,11 +98,11 @@ public class TitleTests
     public void BuyingATitleUnlocksItForGood()
     {
         var save = Ready();
-        save.Wallet.Sins = 600;
+        save.Wallet.Sins = 1300;
         var harlot = TitleCatalog.Find("shop_harlot")!;
         Assert.True(TitleBook.Buy(save, harlot));
         Assert.Equal(100, save.Wallet.Sins);
-        Assert.Equal(500, save.Wallet.SpentTotal);
+        Assert.Equal(1200, save.Wallet.SpentTotal);
         Assert.True(TitleBook.IsUnlocked(save, "shop_harlot"));
         Assert.Equal("You already own it.", TitleBook.BuyRefusal(save, harlot));
     }
@@ -204,5 +204,66 @@ public class TitleTests
         r.Run(1);
         Assert.Contains(r.Engine.LastUnlockedTitles, t => t.Id == "worked_up");
         Assert.Contains("Title unlocked: Worked Up. Arousal builds ×1.05 as fast.", r.Host.Notes);
+    }
+
+    [Fact]
+    public void ShopTitlesRunFromFourHundredToTenThousand()
+    {
+        var prices = TitleCatalog.All.Where(t => t.Source == TitleSource.Shop).ToDictionary(t => t.Id, t => t.Price);
+        Assert.Equal(new Dictionary<string, int>
+        {
+            ["shop_tease"] = 400, ["shop_tireless"] = 800, ["shop_lone_wolf"] = 1000, ["shop_harlot"] = 1200,
+            ["shop_sinner"] = 1500, ["shop_heretic"] = 2500, ["shop_courtesan"] = 3000, ["shop_profane"] = 4000,
+            ["shop_fallen_angel"] = 6000, [TitleCatalog.Unholy] = 10000,
+        }, prices);
+        Assert.True(TitleCatalog.Find(TitleCatalog.Sinner)!.IsCosmetic);
+    }
+
+    [Fact]
+    public void FallenAngelNeedsAStar()
+    {
+        var save = Ready();
+        save.Wallet.Sins = 7000;
+        var angel = TitleCatalog.Find("shop_fallen_angel")!;
+        Assert.Equal("Fallen Angel needs 1 star.", TitleBook.BuyRefusal(save, angel));
+        Assert.False(TitleBook.Buy(save, angel));
+        Assert.Equal(7000, save.Wallet.Sins);
+        Assert.Contains("with 1 star", TitleCatalog.HowTo(angel));
+
+        save.Prestige = 1;
+        Assert.True(TitleBook.Buy(save, angel));
+        Assert.Equal(1000, save.Wallet.Sins);
+    }
+
+    [Fact]
+    public void ATitleBoughtAtTheOldPriceIsKept()
+    {
+        var save = Ready();
+        save.Titles.Unlocked.Add(TitleCatalog.Unholy);
+        Assert.True(TitleBook.IsUnlocked(save, TitleCatalog.Unholy));
+        Assert.Equal("You already own it.", TitleBook.BuyRefusal(save, TitleCatalog.Find(TitleCatalog.Unholy)!));
+    }
+
+    [Fact]
+    public void ProfaneMakesItemsLastLonger()
+    {
+        var save = Ready();
+        save.Setup = new ProfileSetup();
+        save.Titles.Unlocked.Add("shop_profane");
+        save.Titles.Equipped = "shop_profane";
+        save.Inventory[ItemIds.Aphrodisiac] = 1;
+        Assert.Null(ItemBook.Use(save, ItemIds.Aphrodisiac, T0));
+        Assert.Equal(34.5, (save.Effects[ItemIds.Aphrodisiac].UntilUtc!.Value - T0).TotalMinutes, 6);
+    }
+
+    [Fact]
+    public void NewShopTitleBonuses()
+    {
+        Assert.Equal(0.5, TitleCatalog.Find("shop_heretic")!.Bonus.RerollPrice);
+        Assert.Equal(0.8, TitleCatalog.Find("shop_fallen_angel")!.Bonus.IndulgencePrice);
+        Assert.Equal(1.4, TitleCatalog.Find("shop_courtesan")!.Bonus.SceneSins);
+        var both = Modifiers.Combine(new Modifiers { RerollPrice = 0.5, IndulgencePrice = 0.8 }, new Modifiers { RerollPrice = 0.5 });
+        Assert.Equal(0.25, both.RerollPrice, 6);
+        Assert.Equal(0.8, both.IndulgencePrice, 6);
     }
 }

@@ -135,6 +135,7 @@ public sealed partial class MainWindow
         var layers = engine.LayersWorn == 1 ? "1 layer" : $"{engine.LayersWorn} layers";
         Bonus(engine.DrippingHoles.Count > 0 ? $"{layers}, dripping" : layers, factors.Marked, Theme.PinkSoft);
         Bonus(PrestigeRules.Label(save.Prestige, balance.StarsWithBonus), factors.Prestige, Theme.Warning);
+        Bonus($"Indulgence {save.IndulgenceRank}", factors.Indulgence, Theme.Pink);
         Bonus(TitleBook.Equipped(save)?.Name ?? "Title", factors.Title, Theme.Warning);
         // A title whose bonus isn't scene XP still shows, so the player can see it's working.
         if (TitleBook.Equipped(save) is { IsCosmetic: false } title && factors.Title <= 1)

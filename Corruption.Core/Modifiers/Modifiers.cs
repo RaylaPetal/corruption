@@ -124,6 +124,12 @@ public sealed record Modifiers
 
     public int CheckInBonus { get; init; }
 
+    /// What a daily goal reroll costs.
+    public double RerollPrice { get; init; } = 1;
+
+    /// What an Indulgence rank costs. Shop item price factors don't apply to ranks.
+    public double IndulgencePrice { get; init; } = 1;
+
     /// Gets Pent Up after a day without a scene.
     public bool PentUp { get; init; }
 
@@ -201,6 +207,8 @@ public sealed record Modifiers
             ItemPriceFor = prices,
             ItemDuration = Product(m => m.ItemDuration),
             CheckInBonus = all.Sum(m => m.CheckInBonus),
+            RerollPrice = Product(m => m.RerollPrice),
+            IndulgencePrice = Product(m => m.IndulgencePrice),
             PentUp = all.Any(m => m.PentUp),
             SoloTickXp = Product(m => m.SoloTickXp),
             SoloClimaxXp = Product(m => m.SoloClimaxXp),

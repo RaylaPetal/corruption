@@ -583,6 +583,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
                     ? Progression.WeightedMarkedFactor(stages, blocked ?? [], balance, title, DrippingHoles.Count)
                     : Progression.MarkedFactor(layersWorn, balance, title.MarkedCap, title.MarkedPerLayer),
                 Solo = partner is null ? SoloRules.TickXp * title.SoloTickXp : 1,
+                Indulgence = Indulgences.Factor(save.IndulgenceRank),
             };
         var xp = balance.TickXp * lastFactors.Total;
         if (partner is not null && save.SeenPartners.Add(partner.Key)) xp += balance.FirstPartnerXp * title.FirstPartnerXp;
@@ -978,6 +979,41 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         if (TitleBook.BuyRefusal(save, title) is { } refusal) return refusal;
         if (!TitleBook.Buy(save, title)) return "It couldn't be bought.";
         host.Notify($"You bought the {title.Name} title for {title.Price} Sins.");
+        host.SaveProgress();
+        return null;
+    }
+
+    /// What rerolling a daily goal costs right now.
+    public long RerollPrice(DateTime now) => goals.RerollPrice(now);
+
+    /// Rerolls today's daily goal at <paramref name="index"/>. Null when done, otherwise why not.
+    public string? RerollGoal(int index, DateTime now)
+    {
+        var old = index >= 0 && index < save.Goals.Daily.Count ? GoalCatalog.Find(save.Goals.Daily[index].Id)?.Text : null;
+        if (goals.Reroll(index, now) is { } refusal) return refusal;
+        var replacement = GoalCatalog.Find(save.Goals.Daily[index].Id)?.Text;
+        host.Notify($"Rerolled \"{old}\" into \"{replacement}\".");
+        host.SaveProgress();
+        return null;
+    }
+
+    /// Buys 3 days of Absolution, after applying any fading owed up to now. Null when done, otherwise why not.
+    public string? BuyAbsolution(DateTime now)
+    {
+        if (Absolution.Refusal(save, now) is { } refusal) return refusal;
+        if (Progression.ApplyFading(save, now, balance)) host.Notify($"Your corruption is fading. You're level {save.Level}.");
+        if (Absolution.Buy(save, now) is { } failed) return failed;
+        host.Notify($"Absolved for {ProfileTimers.Describe(save.AbsolvedUntilUtc - now)}: nothing fades until then, and decay waits its usual time after.");
+        host.SaveProgress();
+        return null;
+    }
+
+    /// Buys the next Indulgence rank. Null when done, otherwise why not.
+    public string? BuyIndulgence()
+    {
+        var price = Indulgences.PriceFor(save);
+        if (Indulgences.Buy(save) is { } refusal) return refusal;
+        host.Notify($"Indulgence rank {save.IndulgenceRank} for {price} Sins: scene XP ×{Indulgences.Factor(save.IndulgenceRank):0.00} until you prestige.");
         host.SaveProgress();
         return null;
     }

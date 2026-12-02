@@ -45,6 +45,12 @@ public sealed class CharacterSave
 
     public Wallet Wallet { get; set; } = new();
 
+    /// Indulgence ranks bought since the last prestige. Prestige and a reset start them over.
+    public int IndulgenceRank { get; set; }
+
+    /// Fading is held off until this time, and the decay grace counts from it. Default when never absolved.
+    public DateTime AbsolvedUntilUtc { get; set; }
+
     /// The welcome window version this character finished, 0 before it.
     public int WelcomeVersion { get; set; }
 
@@ -155,6 +161,8 @@ public sealed class CharacterSave
         BondFormed = false;
         BondSeconds = 0;
         Wallet = new Wallet();
+        IndulgenceRank = 0;
+        AbsolvedUntilUtc = default;
         Inventory.Clear();
         Effects.Clear();
         Pregnancy = new PregnancyState();

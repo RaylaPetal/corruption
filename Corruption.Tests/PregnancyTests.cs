@@ -506,7 +506,7 @@ public class CravingTests
         Assert.Null(r.Engine.BuyItem(ItemIds.CravingTreat));
         Assert.Null(r.Engine.UseItem(ItemIds.CravingTreat, r.Now));
         Assert.True(r.Save.Pregnancy.CravingMet);
-        Assert.Equal(100 - 25 + Sins.Craving, r.Save.Wallet.Sins);
+        Assert.Equal(100 - 30 + Sins.Craving, r.Save.Wallet.Sins);
     }
 }
 
@@ -558,7 +558,7 @@ public class FatherAndAchievementTests
             case "brood_mother": save.Pregnancy.Births = 3; break;
             case "sire": save.Pregnancy.Fathered = 1; break;
             case "soulmates": save.BondFormed = true; save.BondSeconds = 12 * 3600; break;
-            case "big_spender": save.Wallet.SpentTotal = 1000; break;
+            case "big_spender": save.Wallet.SpentTotal = 3000; break;
             default: save.Wallet.CheckInStreak = 14; break;
         }
         Assert.Contains(id, book.TakeRewards().Select(r => GoalCatalog.Achievements.First(a => a.Name == r.Title).Id));

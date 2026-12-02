@@ -265,7 +265,7 @@ public class SecretPregnancyTests
     {
         var save = Conceived();
         var test = ItemCatalog.Find(ItemIds.PregnancyTest)!;
-        Assert.Equal(15, test.Price);
+        Assert.Equal(20, test.Price);
         Assert.Equal(ItemCategory.PregnancyCare, ItemCatalog.CategoryOf(test));
         Assert.Contains(test, ItemBook.Offered(save));
         Assert.DoesNotContain(test, ItemBook.Offered(new CharacterSave()));

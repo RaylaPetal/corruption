@@ -96,12 +96,14 @@ public static partial class PlateComposer
     private static readonly Vector3 Silver = new(0.82f, 0.85f, 0.93f);
     private static readonly Vector3 Rose = new(0.98f, 0.55f, 0.7f);
     private static readonly Vector3 UnholyRed = new(0.8f, 0.08f, 0.22f);
+    private static readonly Vector3 SinnerViolet = new(0.62f, 0.36f, 0.82f);
 
     /// By source: level titles in their tier's colour, stars pale gold, achievements gold, hidden and moon silver, shop
-    /// rose, and Unholy its own deep red.
+    /// rose, Sinner its own dusky violet, and Unholy its own deep red.
     public static Vector3 TitleColor(TitleDef title) => title.Source switch
     {
         _ when title.Id == TitleCatalog.Unholy => UnholyRed,
+        _ when title.Id == TitleCatalog.Sinner => SinnerViolet,
         TitleSource.Level => TierColor(Progression.TierOf(title.Level)),
         TitleSource.Prestige => StarGold,
         TitleSource.Achievement => Gold,
