@@ -93,6 +93,7 @@ public sealed partial class MainWindow : Window
     public override void Draw()
     {
         using var content = Theme.Content();
+        fileDialog.Draw();
         HelpLinks.Draw();
         if (scene.Engine is not { } engine)
         {
@@ -105,6 +106,7 @@ public sealed partial class MainWindow : Window
         {
             ImGui.BeginChild("##setup", Vector2.Zero);
             DrawSetup();
+            DrawBackup(engine, beforeSetup: true);
             ImGui.EndChild();
             return;
         }

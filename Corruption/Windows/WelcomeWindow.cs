@@ -86,7 +86,8 @@ public sealed class WelcomeWindow : Window
         if (engine == loadedFor) return;
         loadedFor = engine;
         Load(engine);
-        if (Welcome.IsNeeded(engine.Save)) IsOpen = true;
+        // A new engine for the same character, as after an import, can bring a save that no longer needs it.
+        IsOpen = Welcome.IsNeeded(engine.Save);
     }
 
     /// From the main window or Settings: open it now, even if put off.

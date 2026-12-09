@@ -37,10 +37,28 @@ public static class JsonStore
         }
     }
 
-    public static void Save<T>(string path, T value)
+    public static void Save<T>(string path, T value) => WriteDurably(path, Serialize(value));
+
+    public static string Serialize<T>(T value) => JsonSerializer.Serialize(value, Options);
+
+    /// Reads <paramref name="text"/> as a <typeparamref name="T"/>; throws <see cref="JsonException"/> when it can't.
+    public static T? Deserialize<T>(string text) => JsonSerializer.Deserialize<T>(text, Options);
+
+    /// Writes a temp file, forces it to disk, then swaps it in. Without the flush, a crash can commit the rename before
+    /// the data and leave a file of zeros.
+    public static void WriteDurably(string path, string text)
     {
         var temp = $"{path}.tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(value, Options));
+        using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            var bytes = System.Text.Encoding.UTF8.GetBytes(text);
+            stream.Write(bytes);
+            stream.Flush(flushToDisk: true);
+        }
         File.Move(temp, path, overwrite: true);
     }
+
+    /// Copies a file the same durable way.
+    public static void CopyDurably(string source, string destination)
+        => WriteDurably(destination, File.ReadAllText(source));
 }

@@ -9,6 +9,12 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<ChangelogEntry> Entries =
     [
+        new("0.3.9.0",
+        [
+            "Safer saves: progress is now written fully to disk before it replaces the old file, so a crash or power cut mid-save can't wipe it.",
+            "Daily backups: a copy of your progress is kept each day for the last 7 days. If your save is ever damaged or missing, the newest good backup loads by itself and you're told which day it's from.",
+            "Export and import: Settings has a new Backup card. Export saves this character's progress to a file you choose; import loads one back, after showing you what changes. Your current progress is backed up first. A new character can import straight from the setup screen.",
+        ]),
         new("0.3.8.0",
         [
             "Sins: there's more to spend them on, and things cost more. Items cost about a quarter more, and level-ups, goals and climaxing together pay a little less. The daily check-in and scene time pay the same as before.",

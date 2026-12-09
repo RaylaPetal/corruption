@@ -7,7 +7,7 @@ using Dalamud.Interface.Components;
 
 namespace Corruption.Windows;
 
-/// The Settings page: safeword, windows, alerts, bridges, welcome and reset.
+/// The Settings page: safeword, windows, alerts, bridges, welcome, backup and reset.
 public sealed partial class MainWindow
 {
     private void DrawSettings(SceneEngine engine)
@@ -119,6 +119,8 @@ public sealed partial class MainWindow
             if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Redo, "Go through the welcome again")) OpenWelcome?.Invoke();
             Theme.MutedText("Anatomy, pregnancy, layering and display, a step at a time. Your locked profile stays.");
         });
+
+        DrawBackup(engine);
 
         Theme.CardBox("progress", () =>
         {

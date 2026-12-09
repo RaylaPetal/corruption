@@ -38,6 +38,7 @@ public sealed class SceneService : IDisposable, IEngineHost
     private readonly BridgeHub bridges;
     private readonly Action<GoalReward> celebrate;
     private readonly string progressPath;
+    private readonly string backupDirectory;
     private readonly ProgressFile progress;
 
     private ulong contentId;
@@ -83,7 +84,8 @@ public sealed class SceneService : IDisposable, IEngineHost
         this.celebrate = celebrate;
 
         progressPath = Path.Combine(configDirectory, "progress.json");
-        progress = JsonStore.Load<ProgressFile>(progressPath, out var error);
+        backupDirectory = Path.Combine(configDirectory, "backups");
+        progress = SaveBackups.LoadWithRecovery<ProgressFile>(progressPath, backupDirectory, out var error);
         startupError = error ?? acts.LoadError;
 
         heels.BecameAvailable += OnHeelsAvailable;
@@ -414,7 +416,68 @@ public sealed class SceneService : IDisposable, IEngineHost
     public void SaveProgress()
     {
         try { JsonStore.Save(progressPath, progress); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Plugin.Log.Error(ex, "Couldn't save progress.json."); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Plugin.Log.Error(ex, "Couldn't save progress.json.");
+            return;
+        }
+        // Copied from the file just written, so a damaged file never becomes a backup.
+        if (SaveBackups.TryDaily(progressPath, backupDirectory, DateTime.UtcNow) is { } error) Plugin.Log.Warning(error);
+    }
+
+    // ── Export and import ─────────────────────────────────────────────────────
+
+    private static string PluginVersion => typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "";
+
+    /// `Name@World` of the logged-in character, or null when there's none.
+    public static string? LocalCharacter
+        => Plugin.ObjectTable.LocalPlayer is { } me ? $"{me.Name.TextValue}@{me.HomeWorld.Value.Name.ExtractText()}" : null;
+
+    /// Writes the logged-in character's progress to <paramref name="path"/>. Returns an error, or null when it worked.
+    public string? Export(string path, DateTime now)
+    {
+        if (Engine is not { } engine || contentId == 0) return "Log in to a character first.";
+        engine.Flush();
+        var save = progress.ForCharacter(contentId, now);
+        try
+        {
+            JsonStore.WriteDurably(path, ProgressExport.Create(save, LocalCharacter ?? "", PluginVersion, now).Serialize());
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Plugin.Log.Error(ex, "Couldn't export progress.");
+            return $"Couldn't write the export: {ex.Message}";
+        }
+    }
+
+    /// Why an import can't happen right now, or null when it can.
+    public string? ImportRefusal()
+        => Engine is not { } engine || contentId == 0 ? "Log in to a character first."
+            : engine.Status.State is SceneState.Earning or SceneState.Waiting ? "Finish your scene before importing."
+            : null;
+
+    /// Replaces the logged-in character's progress with <paramref name="export"/>'s, after copying the current file
+    /// aside. The session is rebuilt next frame, as on a login. Returns an error, or null when it worked.
+    public string? Import(ProgressExport export, DateTime now)
+    {
+        if (ImportRefusal() is { } refusal) return refusal;
+        if (export.Save is null) return "That file isn't a Corruption progress export.";
+
+        Engine!.Flush();
+        try { SaveBackups.Safety(progressPath, backupDirectory, now); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Plugin.Log.Error(ex, "Couldn't back up before import.");
+            return $"Couldn't back up your current progress first, so nothing was imported: {ex.Message}";
+        }
+
+        var key = contentId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        progress.Characters[key] = ProgressExport.PrepareForImport(export.Save, now);
+        SaveProgress();
+        // Next frame's UpdateSession sees a "new" character and rebuilds the engine, tags and bridges from the save.
+        contentId = 0;
+        return null;
     }
 
 #if DEBUG
