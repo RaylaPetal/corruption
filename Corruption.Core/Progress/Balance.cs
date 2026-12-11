@@ -47,6 +47,10 @@ public sealed class Balance
     public double LayerXp { get; set; } = 30;
 
     public double ArousalPerCorruptionTier { get; set; } = 0.05;
+    /// Strokes a minute: up to the first the rhythm adds nothing, and from the second it adds the most.
+    public double RhythmFrom { get; set; } = 20;
+    public double RhythmFull { get; set; } = 60;
+    public double RhythmArousalFactor { get; set; } = 1.3;
     public double ArousalDecayStep { get; set; } = 1;
     public double ArousalDecaySeconds { get; set; } = 30;
     public double ManualClimaxMinimum { get; set; } = 70;

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Corruption.Core;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game.ClientState.Keys;
@@ -7,7 +9,7 @@ using Dalamud.Interface.Components;
 
 namespace Corruption.Windows;
 
-/// The Settings page: safeword, windows, alerts, bridges, welcome, backup and reset.
+/// The Settings page: safeword, keys, finishing together, windows, alerts, bridges, welcome, backup and reset.
 public sealed partial class MainWindow
 {
     private void DrawSettings(SceneEngine engine)
@@ -18,6 +20,9 @@ public sealed partial class MainWindow
             DrawSafewordKey();
             Theme.MutedWrapped("Stops scene XP and arousal at once, and tells nearby players you've paused. /corr resume to continue.");
         });
+
+        DrawKeys();
+        DrawFinish();
 
         Theme.CardBox("hud", () =>
         {
@@ -49,6 +54,20 @@ public sealed partial class MainWindow
                 settings.HudDuringScenes = duringScenes;
                 settings.Save();
             }
+            var contact = settings.ShowContact;
+            if (ImGui.Checkbox("Show what you're doing with your partner on the scene card", ref contact))
+            {
+                settings.ShowContact = contact;
+                settings.Save();
+            }
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip("Which opening, how deep and how fast, read from both bodies' bones on your screen. Both need IVCS bodies. Nothing is sent to anyone.");
+            var infoBar = settings.ShowInfoBar;
+            if (ImGui.Checkbox("Show arousal and scene state in the server info bar", ref infoBar))
+            {
+                settings.ShowInfoBar = infoBar;
+                settings.Save();
+            }
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip("No partner or animation names. Click it for this window, right-click for the HUD.");
             var always = settings.ShowInCutscenesAndGpose;
             if (ImGui.Checkbox("Show windows in cutscenes and GPose", ref always))
             {
@@ -145,42 +164,93 @@ public sealed partial class MainWindow
         });
     }
 
+    private static readonly (QuickAction Action, string Label)[] KeyRows =
+    [
+        (QuickAction.Climax, "Climax"),
+        (QuickAction.Close, "Close"),
+        (QuickAction.Hud, "HUD"),
+        (QuickAction.MainWindow, "This window"),
+        (QuickAction.ClearScreen, "Clear screen"),
+    ];
+
+    /// Why the last key wasn't set, or which ones the safeword took.
+    private string? keyNotice;
+
     private void DrawSafewordKey()
     {
-        var ctrl = settings.SafewordCtrl;
-        if (ImGui.Checkbox("Ctrl", ref ctrl))
+        if (DrawCombo("safeword", settings.SafewordCombo(), false) is not { } combo) return;
+        settings.SafewordKey = (VirtualKey)combo.Key;
+        settings.SafewordCtrl = combo.Ctrl;
+        settings.SafewordShift = combo.Shift;
+        settings.SafewordAlt = combo.Alt;
+        var taken = QuickKeys.MakeRoom(settings.Keys, combo);
+        keyNotice = taken.Count == 0 ? null : $"The safeword uses it now, so it's off: {string.Join(", ", taken.Select(t => KeyRows.First(r => r.Action == t).Label))}.";
+        settings.Save();
+    }
+
+    private void DrawKeys()
+    {
+        Theme.CardBox("keys", () =>
         {
-            settings.SafewordCtrl = ctrl;
-            settings.Save();
-        }
+            Theme.Heading(FontAwesomeIcon.Keyboard, "Keys");
+            Theme.MutedWrapped("Each does what its command does, once per press, and nothing while you type. The game still gets the key too, so pick one it doesn't use.");
+            foreach (var (action, label) in KeyRows)
+            {
+                ImGui.AlignTextToFramePadding();
+                ImGui.TextUnformatted(label);
+                ImGui.SameLine(110 * Scale);
+                var current = settings.Keys.GetValueOrDefault(action) ?? new KeyCombo();
+                if (DrawCombo(label, current, true) is not { } combo) continue;
+                keyNotice = QuickKeys.Set(settings.Keys, settings.SafewordCombo(), action, combo);
+                if (keyNotice is null) settings.Save();
+            }
+            if (keyNotice is not null) ImGui.TextColored(Theme.Warning, keyNotice);
+            Theme.MutedWrapped("Clear screen (/corr clear) hides everything Corruption draws on your screen, for a picture, until you press it again. Scenes go on and others still see you. The safeword brings it back. To hide from other players, use Hide me under Nearby.");
+        });
+    }
+
+    private void DrawFinish()
+    {
+        Theme.CardBox("finish", () =>
+        {
+            Theme.Heading(FontAwesomeIcon.Heart, "Finishing together");
+            var allow = settings.AllowFinishAsks;
+            if (ImGui.Checkbox("Let partners ask to finish together", ref allow))
+            {
+                settings.AllowFinishAsks = allow;
+                settings.Save();
+            }
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted("Ask for a countdown of");
+            ImGui.SameLine();
+            FinishControls.Seconds(settings);
+            Theme.MutedWrapped("Nothing starts until you both agree, and either of you can call it off.");
+        });
+    }
+
+    /// Modifiers and a key. The new combination when it changed, otherwise null.
+    private KeyCombo? DrawCombo(string id, KeyCombo combo, bool optional)
+    {
+        ImGui.PushID(id);
+        var (ctrl, shift, alt, key) = (combo.Ctrl, combo.Shift, combo.Alt, combo.Key);
+        var changed = ImGui.Checkbox("Ctrl", ref ctrl);
         ImGui.SameLine();
-        var shift = settings.SafewordShift;
-        if (ImGui.Checkbox("Shift", ref shift))
-        {
-            settings.SafewordShift = shift;
-            settings.Save();
-        }
+        changed |= ImGui.Checkbox("Shift", ref shift);
         ImGui.SameLine();
-        var alt = settings.SafewordAlt;
-        if (ImGui.Checkbox("Alt", ref alt))
-        {
-            settings.SafewordAlt = alt;
-            settings.Save();
-        }
+        changed |= ImGui.Checkbox("Alt", ref alt);
         ImGui.SameLine();
         ImGui.SetNextItemWidth(130 * Scale);
-        if (ImGui.BeginCombo("Key", settings.SafewordKey.ToString()))
+        if (ImGui.BeginCombo(optional ? "##key" : "Key", combo.IsSet ? ((VirtualKey)combo.Key).ToString() : "None"))
         {
-            foreach (var key in Plugin.KeyState.GetValidVirtualKeys())
+            if (optional && ImGui.Selectable("None", !combo.IsSet)) (key, changed) = (0, true);
+            foreach (var valid in Plugin.KeyState.GetValidVirtualKeys())
             {
-                if (key is VirtualKey.NO_KEY or VirtualKey.CONTROL or VirtualKey.SHIFT or VirtualKey.MENU) continue;
-                if (ImGui.Selectable(key.ToString(), key == settings.SafewordKey))
-                {
-                    settings.SafewordKey = key;
-                    settings.Save();
-                }
+                if (valid is VirtualKey.NO_KEY or VirtualKey.CONTROL or VirtualKey.SHIFT or VirtualKey.MENU) continue;
+                if (ImGui.Selectable(valid.ToString(), (int)valid == combo.Key)) (key, changed) = ((int)valid, true);
             }
             ImGui.EndCombo();
         }
+        ImGui.PopID();
+        return changed ? new KeyCombo { Key = key, Ctrl = ctrl, Shift = shift, Alt = alt } : null;
     }
 }

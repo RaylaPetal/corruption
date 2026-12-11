@@ -24,6 +24,10 @@ public enum GoalKind
     Licks,
     FullBodyLayers,
     Creampies,
+    ContactSeconds,
+    MouthSeconds,
+    FastSeconds,
+    DeepSeconds,
 }
 
 /// <param name="Eligible">Whether a character can meet this goal now; null for anyone. Checked only when goals are picked.</param>
@@ -94,6 +98,9 @@ public static class GoalCatalog
     /// Creampies need Cummy's plugin API 6.
     private static bool HasCummyV6(CharacterSave s) => s.HadCummyV6;
 
+    /// Contact needs bodies with IVCS bones on both sides. Having had some shows this character can.
+    private static bool HadContact(CharacterSave s) => Stat(s, GoalKind.ContactSeconds) > 0;
+
     /// Solo goals only for someone who has played alone, since they need a mod marked "Counts alone".
     private static bool HadSolo(CharacterSave s) => Stat(s, GoalKind.SoloSeconds) > 0;
 
@@ -117,6 +124,8 @@ public static class GoalCatalog
         new("d_solo15", "Spend 15 minutes in solo scenes", GoalKind.SoloSeconds, 15 * 60, 50, HadSolo),
         new("d_lick", "Lick a partner clean", GoalKind.Licks, 1, 75, HasCummyV5),
         new("d_creampie", "Take a creampie", GoalKind.Creampies, 1, 75, HasCummyV6),
+        new("d_contact10", "Spend 10 minutes inside a partner, or them in you", GoalKind.ContactSeconds, 10 * 60, 75, HadContact),
+        new("d_mouth5", "Spend 5 minutes on oral", GoalKind.MouthSeconds, 5 * 60, 75, HadContact),
     ];
 
     public static readonly IReadOnlyList<GoalDef> Weekly =
@@ -137,6 +146,8 @@ public static class GoalCatalog
         new("w_solo120", "Spend 2 hours in solo scenes", GoalKind.SoloSeconds, 120 * 60, 500, HadSolo),
         new("w_lick", "Lick partners clean 5 times", GoalKind.Licks, 5, 450, HasCummyV5),
         new("w_creampie", "Take 5 creampies", GoalKind.Creampies, 5, 450, HasCummyV6),
+        new("w_contact60", "Spend an hour inside a partner, or them in you", GoalKind.ContactSeconds, 60 * 60, 500, HadContact),
+        new("w_fast20", "Keep up 60 strokes a minute for 20 minutes", GoalKind.FastSeconds, 20 * 60, 450, HadContact),
     ];
 
     private static long Stat(CharacterSave save, GoalKind kind)
@@ -202,6 +213,13 @@ public static class GoalCatalog
         new("both_ways", "Both Ways", "Have your pussy and ass dripping at once", 500, 1, s => s.BothWays),
         new("seconds", "Seconds", "Be creampied again while still dripping", 300, 1, s => s.CreampieRefreshes),
         new("well_bred", "Well Bred", "Be creampied by 5 different partners", 750, 5, s => s.CreampiePartners.Count),
+
+        // From contact, read from both bodies' bones. Both partners count it.
+        new("mouthful", "Mouthful", "Spend 30 minutes on oral", 500, 30 * 60, s => Stat(s, GoalKind.MouthSeconds)),
+        new("balls_deep", "Balls Deep", "Spend 30 minutes at 80% depth or more", 500, 30 * 60, s => Stat(s, GoalKind.DeepSeconds)),
+        new("jackhammer", "Jackhammer", "Keep up 60 strokes a minute for an hour", 750, 60 * 60, s => Stat(s, GoalKind.FastSeconds)),
+        new("inseparable", "Inseparable", "Spend 10 hours inside a partner, or them in you", 1500, 10 * 3600, s => Stat(s, GoalKind.ContactSeconds)),
+        new("full_service", "Full Service", "Use a pussy, an ass and a mouth in one scene", 750, 1, s => s.FullService, Hidden: true),
     ];
 
     public static AchievementDef? FindAchievement(string id) => Achievements.FirstOrDefault(a => a.Id == id);

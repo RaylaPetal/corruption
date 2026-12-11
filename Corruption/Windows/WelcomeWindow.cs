@@ -130,6 +130,11 @@ public sealed class WelcomeWindow : Window
             Theme.MutedText("Log in to a character to set up Corruption.");
             return;
         }
+        if (engine.IsExcluded)
+        {
+            Theme.MutedWrapped(MainWindow.ExcludedNotice);
+            return;
+        }
 
         DrawProgress();
         var footer = ImGui.GetFrameHeightWithSpacing() + 12f * Scale;

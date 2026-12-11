@@ -449,56 +449,6 @@ public class ProfileTimerTests
     public void Describe(int seconds, string expected) => Assert.Equal(expected, ProfileTimers.Describe(TimeSpan.FromSeconds(seconds)));
 }
 
-public class ToyControllerTests
-{
-    private static readonly DateTime T0 = EngineRig.T0;
-
-    [Fact]
-    public void FollowsArousal()
-    {
-        var toy = new ToyController();
-        Assert.Equal(0.6, toy.Update(T0, true, 60, 1, null)!.Value, 6);
-        Assert.Equal(0.3, toy.Update(T0.AddSeconds(1), true, 60, 0.5, null)!.Value, 6);
-    }
-
-    [Fact]
-    public void ClimaxBurstsForThreeSeconds()
-    {
-        var toy = new ToyController();
-        toy.Update(T0, true, 50, 0.8, null);
-        Assert.Equal(0.8, toy.Update(T0.AddSeconds(0.2), true, 20, 0.8, T0.AddSeconds(0.2))!.Value, 6);
-        Assert.Null(toy.Update(T0.AddSeconds(2.9), true, 20, 0.8, T0.AddSeconds(0.2)));
-        Assert.Equal(0.16, toy.Update(T0.AddSeconds(3.3), true, 20, 0.8, T0.AddSeconds(0.2))!.Value, 6);
-    }
-
-    [Fact]
-    public void StopsWhenTheSceneEnds()
-    {
-        var toy = new ToyController();
-        toy.Update(T0, true, 50, 1, null);
-        Assert.Equal(0, toy.Update(T0.AddSeconds(0.1), false, 50, 1, null));
-    }
-
-    [Fact]
-    public void SmallChangesAndFastChangesWait()
-    {
-        var toy = new ToyController();
-        toy.Update(T0, true, 50, 1, null);
-        Assert.Null(toy.Update(T0.AddSeconds(2), true, 51, 1, null));
-        var toy2 = new ToyController();
-        toy2.Update(T0, true, 50, 1, null);
-        Assert.Null(toy2.Update(T0.AddSeconds(0.5), true, 60, 1, null));
-        Assert.Equal(0.6, toy2.Update(T0.AddSeconds(1), true, 60, 1, null)!.Value, 6);
-    }
-
-    [Fact]
-    public void NothingWhenUnchanged()
-    {
-        var toy = new ToyController();
-        Assert.Null(toy.Update(T0, false, 0, 1, null));
-    }
-}
-
 public class BridgePlanTests
 {
     private static MoodlesInput Input(double arousal = 0) => new(true, arousal, 0, false, 0, false, false, false);

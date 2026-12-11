@@ -9,6 +9,18 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<ChangelogEntry> Entries =
     [
+        new("0.4.0.0",
+        [
+            "Lalafells: Corruption isn't available for them any more, as your character or anyone you play with, and that includes other races drawn as one. A character's progress is kept, can still be exported, and comes back if they change race.",
+            "Contact: during a scene with a partner, the scene card shows which opening is in use, how deep and how fast, read from both bodies' bones on your own screen. Both bodies need IVCS bones; without them scenes work as before. Nothing is sent to your partner. Turn it off under Settings > Windows.",
+            "Creampies: a climax during a deep thrust now counts as inside, even when the tip is far past the hole.",
+            "Toys: each toy can now follow your movement with a partner instead of arousal, or whichever is stronger, with its own switch, range, response and Test button. A climax can pulse instead of holding steady. Toys now stop in combat; turn that off in Settings if you don't want it.",
+            "Rhythm: a faster pace with your partner builds arousal faster, from 20 strokes a minute up to +30% at 60. Slow scenes lose nothing.",
+            "Goals: two daily and two weekly goals for what you do together, once you've had a scene where Corruption could tell. New achievements, each with a title: Mouthful, Balls Deep, Jackhammer and Inseparable, and one hidden.",
+            "Finish together: in a scene with a partner, press Close to tell them you're close, or ask them to finish together after 10, 20 or 30 seconds. Nothing starts until they accept, either of you can call it off, and the safeword ends it. Both need this version. The buttons are on the scene card and HUD, or use /corr close and /corr together. Turn being asked off in Settings.",
+            "Quick controls, all off until you set them: keys for climax, Close, the HUD, the main window and clearing the screen, and your arousal in the server info bar. Find them in Settings.",
+            "Clear screen: /corr clear hides everything Corruption draws on your own screen, for a picture, until you use it again. Scenes go on and others still see you. /corr hide is the one that hides you from other players.",
+        ]),
         new("0.3.9.0",
         [
             "Safer saves: progress is now written fully to disk before it replaces the old file, so a crash or power cut mid-save can't wipe it.",

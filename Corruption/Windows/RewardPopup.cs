@@ -23,6 +23,9 @@ public sealed class RewardPopup : Window
         | ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoNav | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoScrollbar;
 
     private readonly Settings settings;
+    /// The player cleared their screen. Popups earned then are dropped, not kept for later.
+    public Func<bool> IsCleared { get; set; } = () => false;
+
     private readonly Queue<GoalReward> queue = new();
     private GoalReward? showing;
     private DateTime shownAt;
@@ -38,12 +41,18 @@ public sealed class RewardPopup : Window
     {
         // The scene summary has its own switch, and no sound of its own when it's off.
         if (reward.Kind == RewardKind.Scene && !settings.ShowScenePopup) return;
-        if (!settings.ShowRewardPopup)
+        if (!settings.ShowRewardPopup || IsCleared())
         {
             if (settings.PlayRewardSound) PlaySound(settings);
             return;
         }
         if (queue.Count < MaxQueued) queue.Enqueue(reward);
+    }
+
+    public void DropAll()
+    {
+        queue.Clear();
+        showing = null;
     }
 
     public static void PlaySound(Settings settings) => UIGlobals.PlayChatSoundEffect((uint)Math.Clamp(settings.RewardSound, 1, 16));

@@ -59,9 +59,15 @@ public static class ShotAim
     /// How close the penis tip has to be to a hole for a climax to count as inside, in game units (about metres).
     public const float InsideRadius = 0.07f;
 
-    /// The giver's penis tip, the only point a creampie is measured from; null without the bone. Never the shaft, the
-    /// vagina or the hips, so a grind against the body isn't "inside".
+    /// The giver's penis tip; null without the bone. Being inside is never measured from the vagina or the hips, so a
+    /// grind against the body isn't "inside".
     public static Vector3? PenisTipPoint(BoneLookup bones) => bones(PenisTip);
+
+    /// The base of the giver's penis, which with the tip gives the shaft's line; null without the bone.
+    public static Vector3? PenisBasePoint(BoneLookup bones) => bones(PenisBase);
+
+    /// Between the lips; null without face bones.
+    public static Vector3? LipsPoint(BoneLookup bones) => bones(Lips);
 
     /// The receiver's hole points among <paramref name="holes"/> that its bones allow.
     public static Dictionary<string, Vector3> HolePoints(BoneLookup bones, IEnumerable<string> holes)
@@ -71,13 +77,6 @@ public static class ShotAim
             if (HoleBones.TryGetValue(hole, out var names) && bones(names) is { } at) points[hole] = at;
         return points;
     }
-
-    /// The nearest hole within <paramref name="radius"/> of the tip, or null when none is.
-    public static string? InsideHole(Vector3 tip, IReadOnlyDictionary<string, Vector3> holes, float radius = InsideRadius)
-        => holes.Where(h => Vector3.Distance(h.Value, tip) <= radius)
-            .OrderBy(h => Vector3.DistanceSquared(h.Value, tip))
-            .Select(h => h.Key)
-            .FirstOrDefault();
 
     /// Which way a body's front and top point in the world. Read from the torso's bones when it can be, so a body an
     /// animation lays down or bends over still has its front out of the chest; otherwise the model's facing and world up.

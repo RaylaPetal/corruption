@@ -41,6 +41,7 @@ public sealed class SimpleHeelsIpc : IDisposable
         PublishBody(null);
         PublishTitle(null);
         PublishPersona(null);
+        PublishSignal(null);
     }
 
     private void OnPluginsChanged(IActivePluginsChangedEventArgs args) => Refresh();
@@ -67,6 +68,17 @@ public sealed class SimpleHeelsIpc : IDisposable
 
     /// Writes the local player's persona tag (personality and traits), or removes it when null.
     public bool PublishPersona(string? value) => Write(PersonaTag.Key, value);
+
+    /// Writes the local player's signal tag (close, and finishing together), or removes it when null.
+    public bool PublishSignal(string? value) => Write(SignalTag.Key, value);
+
+    /// Another player's signal, or null when they have none.
+    public SignalTag? ReadSignal(int objectIndex)
+    {
+        if (!IsAvailable) return null;
+        try { return SignalTag.Parse(getTag.InvokeFunc(objectIndex, SignalTag.Key)); }
+        catch { return null; }
+    }
 
     /// Another player's persona, or null when their client has none.
     public PersonaTag? ReadPersona(int objectIndex)

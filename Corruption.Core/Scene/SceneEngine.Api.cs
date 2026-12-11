@@ -62,8 +62,9 @@ public sealed partial class SceneEngine
 
     // ── Reads ──────────────────────────────────────────────────────────────────
 
-    /// This character as `Name@World`, from the last sample; null before one or when logged out.
-    public string? SelfKey => selfKey;
+    /// This character as `Name@World`, from the last sample; null before one, when logged out, or for a Lalafell, so every
+    /// read answers as with nobody set up.
+    public string? SelfKey => IsExcluded ? null : selfKey;
 
     // ── Writes ─────────────────────────────────────────────────────────────────
 
@@ -88,6 +89,7 @@ public sealed partial class SceneEngine
         var p = save.Pregnancy;
         if (save.Setup is null) return ApiOutcomes.NotSetUp;
         if (selfKey is null) return ApiOutcomes.NoCharacter;
+        if (Exclusion != Exclusion.None || host.IsExcluded(breeder)) return ApiOutcomes.Excluded;
         if (!save.PluginConsent.Allowed) return ApiOutcomes.NotAllowed;
         if (!p.Enabled) return ApiOutcomes.PregnancyOff;
         if (!p.CanCarry) return ApiOutcomes.CantCarry;
@@ -145,6 +147,7 @@ public sealed partial class SceneEngine
             return Logged(now, plugin, call, ApiOutcomes.Ok);
         }
         if (save.Setup is null) return Logged(now, plugin, call, ApiOutcomes.NotSetUp);
+        if (Exclusion != Exclusion.None) return Logged(now, plugin, call, ApiOutcomes.Excluded);
         if (!save.PluginConsent.Allowed) return Logged(now, plugin, call, ApiOutcomes.NotAllowed);
         forcingCreampies.Add(name);
         return Logged(now, plugin, call, ApiOutcomes.Ok);
@@ -161,6 +164,7 @@ public sealed partial class SceneEngine
     {
         string outcome;
         if (save.Setup is null) outcome = ApiOutcomes.NotSetUp;
+        else if (Exclusion != Exclusion.None) outcome = ApiOutcomes.Excluded;
         else if (!save.PluginConsent.Allowed) outcome = ApiOutcomes.NotAllowed;
         else if (save.Paused) outcome = ApiOutcomes.Paused;
         else if (amount > 0 && Arousal.InRefractory(save, now)) outcome = ApiOutcomes.Refractory;
@@ -183,6 +187,7 @@ public sealed partial class SceneEngine
     {
         string outcome;
         if (save.Setup is null) outcome = ApiOutcomes.NotSetUp;
+        else if (Exclusion != Exclusion.None) outcome = ApiOutcomes.Excluded;
         else if (!save.PluginConsent.Allowed) outcome = ApiOutcomes.NotAllowed;
         else if (save.Paused) outcome = ApiOutcomes.Paused;
         else if (!verified || verifiedAct is null || (nearestInRange is null && !solo)) outcome = ApiOutcomes.NoScene;

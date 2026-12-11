@@ -36,6 +36,9 @@
   "LayerXp": 30,
 
   "ArousalPerCorruptionTier": 0.05,
+  "RhythmFrom": 20,
+  "RhythmFull": 60,
+  "RhythmArousalFactor": 1.3,
   "ArousalDecayStep": 1,
   "ArousalDecaySeconds": 30,
   "ManualClimaxMinimum": 70,

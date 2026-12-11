@@ -40,6 +40,9 @@ public static class CorruptionStrings
     public const string NoCharacter = "no-character";
     public const string Paused = "paused";
 
+    /// The local character, or the breeder, is a Lalafell, and Corruption leaves them out.
+    public const string Excluded = "excluded";
+
     // Breed
     /// It rolled, whatever the roll did; or a pregnancy nobody knows about yet was already there.
     public const string Bred = "bred";

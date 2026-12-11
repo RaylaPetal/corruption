@@ -29,6 +29,9 @@ public static class ApiOutcomes
     public const string NoCharacter = "no-character";
     public const string Paused = "paused";
 
+    /// The local character, or the breeder, is a Lalafell, and Corruption leaves them out.
+    public const string Excluded = "excluded";
+
     /// A Breed call that rolled, whatever the roll did, or that met a pregnancy nobody knows about yet.
     public const string Bred = "bred";
     public const string PregnancyOff = "pregnancy-off";

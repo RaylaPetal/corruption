@@ -20,6 +20,9 @@ public interface IEngineHost
     /// Writes the persona tag, or removes it when null. False when it couldn't be written.
     bool PublishPersonaTag(string? value);
 
+    /// Writes the signal tag, or removes it when null. False when it couldn't be written.
+    bool PublishSignalTag(string? value);
+
     /// Asks this player's own Cummy to layer them as if <paramref name="source"/> had. Cummy's outcome (layered, advanced,
     /// full, blocked, unknown-part, no-character), or null when Cummy can't do it.
     string? LayerSelf(PeerRecord source, string partId);
@@ -63,6 +66,10 @@ public interface IEngineHost
     /// A scene has ended, with what it added up to.
     void SceneEnded(SceneSummary summary);
 
+    /// Whether this player is left out of Corruption, for calls that name someone outside a sample: another plugin's, or
+    /// Cummy's. False for someone who isn't around to look at.
+    bool IsExcluded(PeerRecord player) => false;
+
     /// Asks for a save now, rather than waiting for the periodic flush.
     void SaveProgress();
 }
@@ -72,9 +79,9 @@ public interface IEngineHost
 /// Extra is null when they publish no extra tag, such as a client without prestige and bonds. Body is null for a client
 /// without the body tag, which still sends Cummy layer tells.
 /// TitleId is the id from their title tag, null for none or a client without titles. Persona is null for a client
-/// without personalities.
+/// without personalities. Signal is what they're telling one scene partner, null for nothing.
 public readonly record struct VisiblePlayer(PeerRecord Player, double Distance, PoseKey? Pose, PresenceTag Tag, ExtraTag? Extra = null,
-    BodyTag? Body = null, string? TitleId = null, PersonaTag? Persona = null);
+    BodyTag? Body = null, string? TitleId = null, PersonaTag? Persona = null, SignalTag? Signal = null);
 
 /// One second's worth of game state.
 /// <param name="LayersWorn">Cummy layer stages worn, 0 when Cummy can't say.</param>
@@ -83,10 +90,13 @@ public readonly record struct VisiblePlayer(PeerRecord Player, double Distance, 
 /// <param name="Blocked">From Cummy version 5: the parts the wearer blocks. Null below it.</param>
 /// <param name="PartSizes">From Cummy version 5: each part's stage count. Null below it.</param>
 /// <param name="Creampies">From Cummy version 6: seconds left per dripping hole ("pussy", "ass"). Null below it.</param>
+/// <param name="Contact">What this character and their scene partner are doing with each other.</param>
+/// <param name="Exclusion">Whether the local character is left out. Excluded players never get into Visible.</param>
 public readonly record struct SceneSample(ActEntry? OwnAct, PoseKey? OwnPose, Vector3 OwnPosition, IReadOnlyList<VisiblePlayer> Visible, int Watchers = 0,
     int LayersWorn = 0, string? SelfKey = null, ActEntry? Excluded = null, IReadOnlyDictionary<string, int>? Stages = null,
     IReadOnlyCollection<string>? Blocked = null, IReadOnlyDictionary<string, int>? PartSizes = null,
-    IReadOnlyDictionary<string, int>? Creampies = null);
+    IReadOnlyDictionary<string, int>? Creampies = null, Exclusion Exclusion = Exclusion.None,
+    ContactState Contact = default);
 
 public enum SceneState { Idle, Waiting, Earning, Paused }
 
@@ -125,6 +135,13 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     private readonly Dictionary<string, string> titles = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int> climaxCounts = new(StringComparer.OrdinalIgnoreCase);
     private readonly SceneTicker ticker = new();
+    private readonly ContactTally contactTally = new();
+
+    /// The openings used for a tick or more in the running scene, by either partner, for Full Service.
+    private readonly HashSet<string> sceneOpenings = [];
+
+    /// What the last tick's rhythm did to arousal; 1 when it did nothing.
+    public double LastRhythmFactor { get; private set; } = 1;
     private readonly Dictionary<string, DateTime> partnerClimaxes = new(StringComparer.OrdinalIgnoreCase);
     private DateTime? lastOwnClimax;
     private DateTime? lastBondedClimax;
@@ -135,6 +152,8 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     private bool bodyPublished;
     private bool titlePublished;
     private bool personaPublished;
+    private bool signalPublished;
+    private SignalTag? lastSignal;
     private int layersWorn;
 
     /// Lick clean, after the local character's climax with a partner. Null when none is offered.
@@ -192,6 +211,12 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     /// "Get layered when a partner climaxes", from Settings.
     public bool LayerOnPartnerClimax { get; set; } = true;
 
+    /// Whether the local character is left out, as of the last sample.
+    public Exclusion Exclusion { get; private set; }
+
+    /// The local character is a Lalafell, so nothing of Corruption applies to them.
+    public bool IsExcluded => Exclusion == Exclusion.Lalafell;
+
     public CharacterSave Save => save;
 
     public Balance Balance => balance;
@@ -233,6 +258,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         bodyPublisher.Forget();
         titlePublisher.Forget();
         personaPublisher.Forget();
+        lastSignal = null;
     }
 
     /// A nearby player's body tag, or null when their client has none.
@@ -258,6 +284,12 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     /// Run about once per second.
     public void Sample(DateTime now, in SceneSample sample)
     {
+        Exclusion = sample.Exclusion;
+        if (Exclusion != Exclusion.None)
+        {
+            SampleExcluded(now, sample);
+            return;
+        }
         Arousal.ApplyDecay(save, now, balance, ModifierBook.For(save).ArousalDecay);
         ApplyFading(now);
         PregnancyBook.Migrate(save.Pregnancy);
@@ -333,6 +365,8 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
             {
                 sceneStarted = now;
                 sceneVerifiedSeconds = 0;
+                sceneOpenings.Clear();
+                LastRhythmFactor = 1;
                 tally = new SceneSummary { StartedUtc = now };
                 tallySinsAtStart = save.Wallet.EarnedTotal;
                 if (partnerKey is not null) goals.RecordPartnerScene(partnerKey);
@@ -372,6 +406,9 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         var fatigue = verified && !ItemBook.NoFatigue(save, now)
             ? Progression.Fatigue(now - fatigueStart, balance, ModifierBook.For(save).FatigueGraceMinutes)
             : 1.0;
+        // A failed second voids the tick, and its contact with it. Alone there's nobody to be in contact with.
+        if (verified && !solo) contactTally.Add(sample.Contact);
+        else contactTally.Reset();
         if (ticker.Sample(now, verified, solo ? SoloRules.TickerKey : partner?.Key, sample.OwnAct?.Key, balance.TickSeconds))
             AwardTick(now, sample.OwnAct!, partner, fatigue);
 
@@ -386,10 +423,44 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
             sample.OwnAct is null ? sample.Excluded : null, solo);
         // The pose the game shows is what partners' clients read for this character. An act played through another
         // emote (BypassEmote) is that other emote's pose, not the act's own, so the tag carries the one they'll see.
+        UpdateFinish(now, partner, nearest);
         PublishTag(now, sample.OwnAct is null ? null : sample.OwnPose ?? sample.OwnAct.Pose);
         PayRewards();
         SyncTitles();
         NoteApiTransitions(now);
+    }
+
+    /// A second in which the local character can't take part. The save isn't touched, so when they're back, everything that
+    /// runs on the clock catches up as after a logout.
+    private void SampleExcluded(DateTime now, in SceneSample sample)
+    {
+        verified = false;
+        solo = false;
+        verifiedAct = null;
+        nearestInRange = null;
+        watchers = 0;
+        ticker.Reset();
+        selfKey = sample.SelfKey;
+        if (Exclusion != Exclusion.Lalafell)
+        {
+            // A body between draws. Its tags stay up, since taking them down and back would only make partners blink.
+            Status = Status with { State = SceneState.Idle, Failure = SceneFailure.NoKnownAct, Act = null, Partner = null };
+            return;
+        }
+        lickOffer = null;
+        finish.Reset();
+        heldClimax = false;
+        ReadTags(now, []);
+        if (sceneStarted is not null)
+        {
+            sceneStarted = null;
+            EndTally();
+            host.SaveProgress();
+            dirty = false;
+            lastSave = now;
+        }
+        Status = SceneStatus.Empty with { Failure = SceneFailure.Lalafell };
+        PublishTag(now, null);
     }
 
     /// The scene has ended: its summary becomes the last scene and goes to the host.
@@ -434,16 +505,17 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         }
     }
 
-    /// No setup or being hidden means no tag, so nobody counts this character as having Corruption.
+    /// No setup, being hidden or being a Lalafell means no tag, so nobody counts this character as having Corruption.
     private void PublishTag(DateTime now, PoseKey? ownAct)
     {
-        if (save.Setup is null || save.Hidden)
+        if (save.Setup is null || save.Hidden || IsExcluded)
         {
             if (tagPublished && host.PublishTag(null)) tagPublished = false;
             if (extraPublished && host.PublishExtraTag(null)) extraPublished = false;
             if (bodyPublished && host.PublishBodyTag(null)) bodyPublished = false;
             if (titlePublished && host.PublishTitleTag(null)) titlePublished = false;
             if (personaPublished && host.PublishPersonaTag(null)) personaPublished = false;
+            PublishSignal(null);
             publisher.Forget();
             extraPublisher.Forget();
             bodyPublisher.Forget();
@@ -476,6 +548,17 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
             if (host.PublishPersonaTag(persona.Format())) personaPublished = true;
             else personaPublisher.Forget();
         }
+        PublishSignal(finish.Tag(now));
+    }
+
+    /// Written only when it changes, and gone when there's nothing to say.
+    private void PublishSignal(SignalTag? tag)
+    {
+        if (tag == lastSignal && signalPublished == tag is not null) return;
+        if (tag is null && !signalPublished) return;
+        if (!host.PublishSignalTag(tag?.Format())) return;
+        lastSignal = tag;
+        signalPublished = tag is not null;
     }
 
     /// Takes in what nearby players' tags say. A climax shows as their count going up. The first time a player is seen
@@ -591,6 +674,9 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         lastTickXp = xp;
         GiveXp(xp);
         RecordTick(now, act, partner);
+        var contact = contactTally.Take();
+        RecordContact(contact);
+        LastRhythmFactor = Rhythm.ArousalFactor(contact, balance);
         CountFullMoon(now);
         if (partner is not null) GrowBond(partner);
         Sins.ForScene(save.Wallet, balance.TickSeconds * title.SceneSins * SceneSinsMoonFactor(now));
@@ -598,11 +684,14 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         var refractory = Arousal.InRefractory(save, now);
         var tier = Progression.TierOf(save.Level);
         save.Arousal = Math.Min(100, save.Arousal + Arousal.Gain(tier, seenWatchers, refractory, balance, title.WatcherCap)
-            * (save.Setup?.ArousalGain ?? 1) * ArousalFactor(now, bondLevel) * (partner is null ? SoloArousalFactor(now, title) : 1));
+            * (save.Setup?.ArousalGain ?? 1) * ArousalFactor(now, bondLevel) * LastRhythmFactor * (partner is null ? SoloArousalFactor(now, title) : 1));
         save.ArousalAnchorUtc = now;
         dirty = true;
 
-        if (save.Arousal >= 100 && !refractory && save.Setup?.AutoClimax != false) FireClimax(now, partner);
+        if (save.Arousal < 100 || refractory || save.Setup?.AutoClimax == false) return;
+        // A countdown decides when instead, or whoever got there first would end it.
+        if (finish.Phase == FinishPhase.Counting) heldClimax = true;
+        else FireClimax(now, partner);
     }
 
     /// Everything beyond tier, watchers and the setup gain that speeds or slows arousal on a tick.
@@ -794,6 +883,19 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         goals.RecordOnce(GoalKind.ActiveDays, now.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
     }
 
+    /// A tick with contact, for goals. Both partners count it, whichever of them is entering.
+    private void RecordContact(in ContactTick tick)
+    {
+        if (!tick.Counted) return;
+        var seconds = (long)balance.TickSeconds;
+        goals.Record(GoalKind.ContactSeconds, seconds);
+        if (tick.Opening == ContactAim.Mouth) goals.Record(GoalKind.MouthSeconds, seconds);
+        if (tick.IsFast) goals.Record(GoalKind.FastSeconds, seconds);
+        if (tick.IsDeep) goals.Record(GoalKind.DeepSeconds, seconds);
+        sceneOpenings.Add(tick.Opening!);
+        if (sceneOpenings.Count >= 3) save.FullService = 1;
+    }
+
     private void GiveXp(double amount)
     {
         var scaled = amount * (save.Setup?.XpMultiplier ?? 1);
@@ -822,6 +924,8 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     {
         lastOwnClimax = now;
         ownClimaxCount++;
+        heldClimax = false;
+        finish.Climaxed(now);
         if (tally is not null) tally.OwnClimaxes++;
         Crave(now, CravingKind.Climax);
         goals.Record(GoalKind.Climaxes);
@@ -864,6 +968,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     /// Licks the partner's part nearest this character's genitals. Null when sent, otherwise why not.
     public string? TryLickClean(DateTime now)
     {
+        if (Exclusion != Exclusion.None) return SceneCheck.Describe(SceneFailure.Lalafell) + ".";
         if (lickOffer is not { } offer || !offer.IsOpen(now)) return "There's nobody to lick clean right now.";
         if (offer.State == LickState.Waiting) return "The lick is on its way.";
         var blocks = host.PartnerBlocks(offer.Partner);
@@ -923,7 +1028,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     /// Arousal from a recent scene partner's lick or kiss, at most <paramref name="amount"/> in each 30-second gap.
     private void TouchedBy(PeerRecord who, DateTime now, double amount)
     {
-        if (save.Paused || !lastTickWith.TryGetValue(who.Key, out var last) || now - last > AftercareRules.RecentPartner) return;
+        if (save.Paused || Exclusion != Exclusion.None || !lastTickWith.TryGetValue(who.Key, out var last) || now - last > AftercareRules.RecentPartner) return;
         var pay = amount;
         if (now - lastCleanedArousal < AftercareRules.CleanedGap)
         {
@@ -1033,23 +1138,122 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         if (LastUnlockedTitles.Count > 0) host.SaveProgress();
     }
 
-    /// `/corr climax`. Null when it fired, otherwise why it didn't.
-    public string? TryManualClimax(DateTime now)
+    /// Whether `/corr climax` would fire now, and whether it needs a Hair Trigger use to.
+    private (string? Refusal, bool SpendsHairTrigger) CheckManualClimax(DateTime now)
     {
-        if (save.Paused) return "You're paused.";
-        if (!verified || verifiedAct is null || (nearestInRange is null && !solo)) return "There's no verified scene right now.";
-        if (Arousal.InRefractory(save, now)) return "You're still recovering from the last one.";
+        if (IsExcluded) return (SceneCheck.Describe(SceneFailure.Lalafell) + ".", false);
+        if (save.Paused) return ("You're paused.", false);
+        if (!verified || verifiedAct is null || (nearestInRange is null && !solo)) return ("There's no verified scene right now.", false);
+        if (Arousal.InRefractory(save, now)) return ("You're still recovering from the last one.", false);
         // A title can lower the threshold for free, and a personality can raise every threshold. A Hair Trigger lowers it
         // further, and is only spent when it's needed.
         var mods = ModifierBook.For(save);
         var free = Math.Min(balance.ManualClimaxMinimum, mods.ManualClimaxMinimum ?? double.MaxValue) + mods.ManualClimaxShift;
         var hairTrigger = ItemBook.IsActive(save, ItemIds.HairTrigger, now);
         var minimum = hairTrigger ? Math.Min(ItemBook.HairTriggerMinimum + mods.ManualClimaxShift, free) : free;
-        if (save.Arousal < minimum)
-            return $"Your arousal needs to be at least {minimum:0} (it's {Math.Floor(save.Arousal):0}).";
-        if (save.Arousal < free) ItemBook.TrySpendUse(save, ItemIds.HairTrigger);
+        return save.Arousal < minimum
+            ? ($"Your arousal needs to be at least {minimum:0} (it's {Math.Floor(save.Arousal):0}).", false)
+            : (null, save.Arousal < free);
+    }
+
+    /// `/corr climax`. Null when it fired, otherwise why it didn't.
+    public string? TryManualClimax(DateTime now)
+    {
+        var (refusal, spends) = CheckManualClimax(now);
+        if (refusal is not null) return refusal;
+        if (spends) ItemBook.TrySpendUse(save, ItemIds.HairTrigger);
         FireClimax(now, solo ? null : nearestInRange);
         return null;
+    }
+
+    // ── Finishing together ─────────────────────────────────────────────────────
+
+    private readonly FinishPlan finish = new(random);
+
+    /// Automatic climax reached 100 during a countdown and is waiting for its end.
+    private bool heldClimax;
+
+    /// "Let partners ask to finish together", from Settings.
+    public bool AllowFinishAsks { get; set; } = true;
+
+    /// The close signal and the countdown, to show. Its presses go through the engine below.
+    public FinishPlan Finish => finish;
+
+    private void UpdateFinish(DateTime now, PeerRecord? partner, VisiblePlayer? nearest)
+    {
+        if (save.Paused || save.Hidden || save.Setup is null)
+        {
+            finish.Reset();
+            heldClimax = false;
+            return;
+        }
+        // Only a tag that names this character is for them.
+        var theirs = nearest?.Signal is { } signal && selfKey is { } key && signal.TargetHash == BondHashes.Of(key) ? nearest.Value.Signal : null;
+        var name = partner?.Name ?? "Your partner";
+        foreach (var news in finish.Update(now, verified && !solo ? partner?.Key : null, theirs, nearest?.Tag.Paused == true, AllowFinishAsks))
+        {
+            switch (news)
+            {
+                case FinishEvent.PartnerClose: host.Notify($"{name} is close."); break;
+                case FinishEvent.PartnerAsked: host.Notify($"{name} wants to finish together in {finish.Seconds} seconds. /corr together to accept. {(ClimaxRefusal(now) is { } notYet ? $"You couldn't climax yet. {notYet}" : "You could climax now.")}"); break;
+                case FinishEvent.Started: host.Notify($"{name} is in. {finish.Seconds} seconds."); break;
+                case FinishEvent.Refused: host.Notify($"{name} isn't ready to finish yet."); break;
+                case FinishEvent.NoAnswer: host.Notify($"{name} didn't answer. Their Corruption may be older, or they've turned asking off."); break;
+                case FinishEvent.CalledOff: host.Notify($"{name} called the countdown off."); ReleaseHeld(now); break;
+                case FinishEvent.Lost: host.Notify("The countdown ended with the scene."); ReleaseHeld(now); break;
+                case FinishEvent.Zero:
+                    heldClimax = false;
+                    if (TryManualClimax(now) is { } why) host.Notify($"The countdown ended, but you didn't climax. {why}");
+                    break;
+            }
+        }
+    }
+
+    /// A countdown that isn't going to end leaves an automatic climax where it would have been without one.
+    private void ReleaseHeld(DateTime now)
+    {
+        if (!heldClimax) return;
+        heldClimax = false;
+        if (verified && save.Arousal >= 100 && !Arousal.InRefractory(save, now) && save.Setup?.AutoClimax != false)
+            FireClimax(now, solo ? null : nearestInRange);
+    }
+
+    /// Why a countdown ending now wouldn't end in a climax, or null when it would.
+    public string? ClimaxRefusal(DateTime now) => CheckManualClimax(now).Refusal;
+
+    /// Null when done, otherwise why not. The tag goes out on the next sample, within a second.
+    public string? AskToFinish(DateTime now, int seconds)
+        => !verified || solo ? "That needs a scene with a partner." : finish.Ask(now, seconds);
+
+    public string? AcceptFinish(DateTime now) => finish.Accept(now) ? null : "Nobody's asking right now.";
+
+    public void RefuseFinish(DateTime now) => finish.Refuse(now);
+
+    public void CallOffFinish(DateTime now)
+    {
+        if (finish.CallOff(now)) ReleaseHeld(now);
+    }
+
+    /// `/corr close`: tells the partner, or takes it back. Null when done, otherwise why not.
+    public string? ToggleClose(DateTime now)
+    {
+        var close = !finish.IsClose(now);
+        if (close && (!verified || solo || !finish.SetClose(now, true))) return "That needs a scene with a partner.";
+        if (!close) finish.SetClose(now, false);
+        return null;
+    }
+
+    /// `/corr together`: accepts the partner's ask, calls off a countdown or an ask, or asks.
+    public string? Together(DateTime now, int seconds)
+    {
+        switch (finish.Phase)
+        {
+            case FinishPhase.Asked: return AcceptFinish(now);
+            case FinishPhase.Idle: return AskToFinish(now, seconds);
+            default:
+                CallOffFinish(now);
+                return null;
+        }
     }
 
     // ── Partner's climax and layers ────────────────────────────────────────────
@@ -1246,6 +1450,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     public void CreampieFromCummy(PeerRecord source, string hole, DateTime now)
     {
         if (save.Setup is null || hole != CreampieAim.Pussy || source.Name.Length == 0) return;
+        if (Exclusion != Exclusion.None || host.IsExcluded(source)) return;
         if (sentCreampies.TryGetValue((source.Key, hole), out var sent) && now - sent < OwnCreampieWindow) return;
         if (lastCummyRoll.TryGetValue(source.Key, out var last) && now - last < CummyRollGap)
         {
@@ -1507,6 +1712,8 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         ticker.Reset();
         verified = false;
         verifiedAct = null;
+        finish.Reset();
+        heldClimax = false;
         Status = Status with { State = SceneState.Paused, Failure = SceneFailure.Paused };
         host.Notify("Paused: scene XP and arousal have stopped. /corr resume to continue.");
         host.SaveProgress();
@@ -1517,6 +1724,8 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     {
         if (save.Hidden == hidden) return;
         save.Hidden = hidden;
+        finish.Reset();
+        heldClimax = false;
         host.Notify(hidden
             ? "You're hidden: other players can't see you have Corruption, and scenes can't earn."
             : "You're visible again.");

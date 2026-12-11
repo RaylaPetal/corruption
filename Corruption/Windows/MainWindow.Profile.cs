@@ -106,6 +106,8 @@ public sealed partial class MainWindow
                     ImGui.SetTooltip("Not counting? Play the animation, then copy this: it says what Corruption sees, for a bug report.");
             }
             DrawLickClean(engine, null);
+            if (status.State == SceneState.Earning) DrawContact(status);
+            FinishControls.Draw(engine, settings, -1, compact: false);
             if (status.State == SceneState.Earning) DrawBonuses(engine);
             if (status.State == SceneState.Waiting && status.Failure == SceneFailure.SoloBudgetSpent)
                 Theme.MutedWrapped("A partner with Corruption in an act can still make it a scene, at the full rate.");
@@ -115,6 +117,15 @@ public sealed partial class MainWindow
                 ImGui.TreePop();
             }
         }, stripe: color);
+    }
+
+    /// Who is in whom, how deep and how fast. Nothing while there's no contact, or the bodies have no bones to tell by.
+    private void DrawContact(SceneStatus status)
+    {
+        if (!settings.ShowContact || scene.Contact is not { Contact: { } contact } state) return;
+        var rhythm = state.Strokes >= 1 ? $", {state.Strokes:0} strokes a minute" : ", holding still";
+        ImGui.TextColored(Theme.PinkSoft, ContactText.Describe(contact, status.Partner?.Name) + rhythm);
+        Theme.GradientBar((float)contact.Depth, Theme.VioletDeep, Theme.Pink, $"{contact.Depth:P0} deep");
     }
 
     /// Only the bonuses in effect, so a plain scene stays plain.
@@ -151,6 +162,11 @@ public sealed partial class MainWindow
         {
             Theme.NextPill($"Pent Up, {Math.Ceiling(save.PentUpSecondsLeft / 60):0}m left", Theme.Warning);
             if (ImGui.IsItemHovered()) ImGui.SetTooltip($"A day without a scene: ×{PersonaCatalog.PentUpXp:0.##} XP until you've had more time in scenes.");
+        }
+        if (engine.LastRhythmFactor > 1)
+        {
+            Theme.NextPill($"Rhythm +{engine.LastRhythmFactor - 1:P0} arousal", Theme.Pink);
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip($"Arousal builds faster from {balance.RhythmFrom:0} strokes a minute, and fastest from {balance.RhythmFull:0}.");
         }
         var moon = engine.MoonAt(DateTime.UtcNow);
         if (moon.IsEvent)

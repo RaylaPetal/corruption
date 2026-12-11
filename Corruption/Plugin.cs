@@ -28,13 +28,14 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IChatGui ChatGui { get; private set; } = null!;
     [PluginService] internal static ITargetManager TargetManager { get; private set; } = null!;
     [PluginService] internal static IKeyState KeyState { get; private set; } = null!;
+    [PluginService] internal static IDtrBar DtrBar { get; private set; } = null!;
     [PluginService] internal static IGameGui GameGui { get; private set; } = null!;
     [PluginService] internal static ITextureProvider TextureProvider { get; private set; } = null!;
     [PluginService] internal static IPluginLog Log { get; private set; } = null!;
 
     private const string CommandName = "/corr";
 
-    private const string Usage = "/corr, /corr hud, /corr climax, /corr plate, /corr hide, /corr pause, /corr resume, /corr prestige, /corr changelog";
+    private const string Usage = "/corr, /corr hud, /corr climax, /corr close, /corr together, /corr plate, /corr hide, /corr clear, /corr pause, /corr resume, /corr prestige, /corr changelog";
 
     private readonly WindowSystem windows = new("Corruption");
     private readonly Settings settings;
@@ -47,6 +48,8 @@ public sealed class Plugin : IDalamudPlugin
     private readonly CorruptionApi api;
     private readonly MainWindow mainWindow;
     private readonly ChangelogWindow changelog;
+    private readonly RewardPopup popup;
+    private readonly InfoBar infoBar;
 
     public Plugin()
     {
@@ -76,9 +79,11 @@ public sealed class Plugin : IDalamudPlugin
         bridges = new BridgeHub(settings, penumbra);
         var plates = new PlateLabels();
         plateRenderer = new PlateRenderer(settings, plates);
-        var popup = new RewardPopup(settings);
+        popup = new RewardPopup(settings);
         windows.AddWindow(popup);
         scene = new SceneService(settings, balance, penumbra, acts, detector, heels, cummy, plates, bridges, popup.Show, configDirectory);
+        popup.IsCleared = () => scene.ScreenCleared;
+        scene.KeyPressed += OnKey;
         api = new CorruptionApi(scene);
 
         mainWindow = new MainWindow(settings, balance, scene, acts, penumbra, heels, cummy, bridges, plateRenderer, detector, popup);
@@ -90,24 +95,27 @@ public sealed class Plugin : IDalamudPlugin
         windows.AddWindow(changelog);
         mainWindow.OpenChangelog = changelog.ShowAll;
         windows.AddWindow(new HudWindow(settings, scene, balance, () => mainWindow.IsOpen = true));
+        infoBar = new InfoBar(settings, scene, ToggleMainWindow, ToggleHud);
 
         CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand) { HelpMessage = $"Corruption. {Usage}" });
         PluginInterface.UiBuilder.Draw += DrawUi;
-        PluginInterface.UiBuilder.OpenMainUi += mainWindow.Toggle;
-        PluginInterface.UiBuilder.OpenConfigUi += mainWindow.Toggle;
+        PluginInterface.UiBuilder.OpenMainUi += ToggleMainWindow;
+        PluginInterface.UiBuilder.OpenConfigUi += ToggleMainWindow;
     }
 
     public void Dispose()
     {
         PluginInterface.UiBuilder.Draw -= DrawUi;
-        PluginInterface.UiBuilder.OpenMainUi -= mainWindow.Toggle;
-        PluginInterface.UiBuilder.OpenConfigUi -= mainWindow.Toggle;
+        PluginInterface.UiBuilder.OpenMainUi -= ToggleMainWindow;
+        PluginInterface.UiBuilder.OpenConfigUi -= ToggleMainWindow;
         CommandManager.RemoveHandler(CommandName);
         windows.RemoveAllWindows();
 #if DEBUG
         mainWindow.DisposeDebug();
 #endif
 
+        infoBar.Dispose();
+        scene.KeyPressed -= OnKey;
         api.Dispose();
         scene.Dispose();
         bridges.Dispose();
@@ -120,6 +128,11 @@ public sealed class Plugin : IDalamudPlugin
     /// The theme goes around everything at once, so its pushes and pops always match.
     private void DrawUi()
     {
+        if (scene.ScreenCleared)
+        {
+            popup.DropAll();
+            return;
+        }
         using var theme = Theme.Push();
         windows.Draw();
     }
@@ -134,6 +147,11 @@ public sealed class Plugin : IDalamudPlugin
     private void Prestige(string rest)
     {
         if (scene.Engine is not { } engine) return;
+        if (engine.IsExcluded)
+        {
+            Notifier.Info(SceneCheck.Describe(SceneFailure.Lalafell) + ".");
+            return;
+        }
         if (PrestigeRules.Refusal(engine.Save, engine.Balance) is { } refusal)
         {
             Notifier.Info(refusal);
@@ -147,6 +165,63 @@ public sealed class Plugin : IDalamudPlugin
         if (engine.Prestige(DateTime.UtcNow) is { } failed) Notifier.Info(failed);
     }
 
+    private void OnKey(QuickAction action)
+    {
+        switch (action)
+        {
+            case QuickAction.Climax: Climax(); break;
+            case QuickAction.Close: ToggleClose(); break;
+            case QuickAction.Hud: ToggleHud(); break;
+            case QuickAction.MainWindow: ToggleMainWindow(); break;
+            case QuickAction.ClearScreen: scene.ScreenCleared = !scene.ScreenCleared; break;
+        }
+    }
+
+    private void ToggleMainWindow()
+    {
+        if (!SaysCleared()) mainWindow.Toggle();
+    }
+
+    private void ToggleHud()
+    {
+        if (SaysCleared()) return;
+        settings.ShowHud = !settings.ShowHud;
+        settings.Save();
+    }
+
+    /// Opening something on a cleared screen would look broken, so it says why nothing shows instead.
+    private bool SaysCleared()
+    {
+        if (scene.ScreenCleared) Notifier.Info("Your screen is cleared. /corr clear brings everything back.");
+        return scene.ScreenCleared;
+    }
+
+    private void Climax()
+    {
+        if (scene.Engine?.TryManualClimax(DateTime.UtcNow) is { } refusal) Notifier.Info(refusal);
+    }
+
+    private void ToggleClose()
+    {
+        if (scene.Engine is not { } engine) return;
+        var now = DateTime.UtcNow;
+        Notifier.Info(engine.ToggleClose(now) ?? (engine.Finish.IsClose(now) ? "Your partner can see you're close." : "You're not showing as close any more."));
+    }
+
+    /// `/corr together`, with 10, 20 or 30 after it for another length than the usual one.
+    private void Together(string rest)
+    {
+        if (scene.Engine is not { } engine) return;
+        var seconds = rest.Length == 0 ? settings.FinishSeconds : int.TryParse(rest, out var chosen) ? chosen : 0;
+        var refusal = engine.Together(DateTime.UtcNow, seconds);
+        Notifier.Info(refusal ?? engine.Finish.Phase switch
+        {
+            FinishPhase.Asking => $"Asked to finish together in {seconds} seconds. /corr together takes it back.",
+            FinishPhase.Counting => $"{engine.Finish.Seconds} seconds. /corr together calls it off.",
+            _ => "Called off.",
+        });
+    }
+
     private void OnCommand(string command, string args)
     {
         var words = args.Trim();
@@ -156,14 +231,22 @@ public sealed class Plugin : IDalamudPlugin
         switch (verb)
         {
             case "":
-                mainWindow.Toggle();
+                ToggleMainWindow();
                 break;
             case "hud":
-                settings.ShowHud = !settings.ShowHud;
-                settings.Save();
+                ToggleHud();
                 break;
             case "climax":
-                if (scene.Engine?.TryManualClimax(DateTime.UtcNow) is { } refusal) Notifier.Info(refusal);
+                Climax();
+                break;
+            case "close":
+                ToggleClose();
+                break;
+            case "together":
+                Together(space < 0 ? "" : words[(space + 1)..].Trim());
+                break;
+            case "clear":
+                scene.ScreenCleared = !scene.ScreenCleared;
                 break;
             case "plate":
                 settings.PlateShowOwn = !settings.PlateShowOwn;

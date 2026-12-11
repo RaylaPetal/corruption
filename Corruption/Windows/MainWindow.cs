@@ -101,6 +101,12 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        if (engine.IsExcluded)
+        {
+            DrawExcluded(engine);
+            return;
+        }
+
         DrawHeader(engine);
         if (engine.Save.Setup is null)
         {
@@ -132,6 +138,16 @@ public sealed partial class MainWindow : Window
         ImGui.EndChild();
         DrawFooter(integrations);
     }
+
+    /// What a Lalafell sees instead of everything else. Their progress is kept, so they can still back it up.
+    private void DrawExcluded(SceneEngine engine)
+    {
+        Theme.CardBox("excluded", () => Theme.MutedWrapped(ExcludedNotice), stripe: Theme.Muted);
+        DrawBackup(engine, beforeSetup: engine.Save.Setup is null);
+    }
+
+    public const string ExcludedNotice = "Corruption is an adult plugin and isn't available for Lalafells. "
+        + "Any progress on this character is kept, and comes back if they change race.";
 
     /// Every integration: its name, whether it's there, whether Corruption needs it, and what that means.
     private (string Name, bool Ok, bool Required, string Detail)[] Integrations() =>

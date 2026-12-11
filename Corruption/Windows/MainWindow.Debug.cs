@@ -168,9 +168,13 @@ public sealed partial class MainWindow
         var me = Plugin.ObjectTable.LocalPlayer;
         var pose = PoseReader.Read(me);
         var race = PoseReader.RaceCode(me);
-        Theme.MutedText($"You: {PoseReader.Describe(me)}; pose {pose?.ToString() ?? "none"}; race {race ?? "?"}");
+        Theme.MutedText($"You: {PoseReader.Describe(me)}; pose {pose?.ToString() ?? "none"}; race {race ?? "?"}; {DescribeRace(me)}");
         var target = Plugin.TargetManager.Target as IPlayerCharacter;
-        Theme.MutedText($"Target: {(target is null ? "none" : $"{PoseReader.Describe(target)}; pose {PoseReader.Read(target)?.ToString() ?? "none"}")}");
+        Theme.MutedText($"Target: {(target is null ? "none" : $"{PoseReader.Describe(target)}; pose {PoseReader.Read(target)?.ToString() ?? "none"}; {DescribeRace(target)}")}");
+        var contact = scene.Contact;
+        Theme.MutedText($"Contact: {(contact.Contact is { } c ? $"{(c.Entering ? "entering" : "entered")} {c.Opening} {c.Depth:P0}" : "none")}; "
+                        + $"{contact.Strokes:0} strokes a minute, speed {contact.Speed:0.00}, readable {contact.Readable}, {scene.ContactCost:0.000} ms a reading");
+        Theme.MutedText($"Signal tag: {scene.DebugOwnSignal?.Format() ?? "none"}; countdown {scene.Engine?.Finish.Phase}");
         var nonLooping = acts.Candidates.Count(c => c.Pose is null);
         Theme.MutedWrapped($"Nameplate: {plateRenderer.Diagnostics}");
         Theme.MutedText($"Candidates: {acts.Candidates.Count}, of which {nonLooping} don't loop. Picked mods: {acts.File.Mods.Count}.");
@@ -193,6 +197,9 @@ public sealed partial class MainWindow
             ImGui.EndChild();
         }
     }
+
+    private static string DescribeRace(IPlayerCharacter? player)
+        => player is null ? "" : $"drawn race {PoseReader.DrawnRace(player)?.ToString() ?? "?"}, own {PoseReader.OwnRace(player)}: {PoseReader.ExclusionOf(player)}";
 
     private void DrawSimulator(SceneEngine engine)
     {
@@ -222,6 +229,7 @@ public sealed partial class MainWindow
         if (ImGui.IsItemHovered()) ImGui.SetTooltip("Shows the nearest parts on you to your target's genitals, as a climax from them would land. Nothing is layered.");
         if (ImGui.IsItemHovered()) ImGui.SetTooltip("A real layer on a random part, through Cummy plugin API 3. It pays no XP: the simulated player's Climax button does that, as a real partner would.");
         scene.DebugTag = tag;
+        DrawSimulatedSignal(engine);
 
         if (ImGui.Button("Arousal +10")) engine.Save.Arousal = Math.Min(99, engine.Save.Arousal + 10);
         ImGui.SameLine();
@@ -231,6 +239,32 @@ public sealed partial class MainWindow
 
         Theme.MutedText($"Status: {SceneCheck.Describe(engine.Status.Failure)}; last tick {engine.Status.LastTickXp:0.##} XP");
         foreach (var line in scene.DebugMessages) Theme.MutedText(line);
+    }
+
+    private int simulatedAsk;
+
+    /// What the simulated player says about finishing together, as their signal tag would.
+    private void DrawSimulatedSignal(SceneEngine engine)
+    {
+        if (engine.SelfKey is not { } key) return;
+        var signal = scene.DebugSignal ?? new SignalTag(BondHashes.Of(key), false, SignalState.None, 0, 0);
+        var now = DateTime.UtcNow;
+        var close = signal.Close;
+        if (ImGui.Checkbox("Close##simulated", ref close)) signal = signal with { Close = close };
+        ImGui.SameLine();
+        if (ImGui.Button("Ask 20s")) signal = signal with { State = SignalState.Ask, Ask = ++simulatedAsk, Seconds = 20 };
+        ImGui.SameLine();
+        // Answers the own ask when there is one, otherwise goes on with the simulated player's.
+        var own = engine.Finish.Tag(now) is { State: SignalState.Ask or SignalState.Run } mine ? mine : signal;
+        var length = own.Seconds == 0 ? 20 : own.Seconds;
+        if (ImGui.Button("Accept")) signal = signal with { State = SignalState.Run, Ask = own.Ask, Seconds = length };
+        ImGui.SameLine();
+        if (ImGui.Button("Refuse")) signal = signal with { State = SignalState.No, Ask = own.Ask, Seconds = length };
+        ImGui.SameLine();
+        if (ImGui.Button("Call off")) signal = signal with { State = SignalState.Off, Ask = own.Ask, Seconds = length };
+        ImGui.SameLine();
+        if (ImGui.Button("Nothing")) signal = signal with { State = SignalState.None, Ask = 0, Seconds = 0 };
+        scene.DebugSignal = signal;
     }
 #endif
 }

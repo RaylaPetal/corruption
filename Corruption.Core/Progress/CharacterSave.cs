@@ -86,6 +86,9 @@ public sealed class CharacterSave
 
     /// Times both holes dripped at once, and creampies refreshed while still dripping. For Both Ways and Seconds.
     public int BothWays { get; set; }
+
+    /// 1 once a scene has used a pussy, an ass and a mouth.
+    public int FullService { get; set; }
     public int CreampieRefreshes { get; set; }
 
     /// Hashes of the partners who've creampied this character, for Well Bred. Hashes, so no names are kept.
@@ -150,6 +153,7 @@ public sealed class CharacterSave
         HeadToToe = 0;
         Glazed = 0;
         BothWays = 0;
+        FullService = 0;
         CreampieRefreshes = 0;
         CreampiePartners.Clear();
         LastFullMoonCycle = long.MinValue;

@@ -1,8 +1,12 @@
 using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Buttplug.Client;
 using Buttplug.Core.Messages;
+using Corruption.Core;
 
 namespace Corruption.Bridges;
 
@@ -18,7 +22,24 @@ public sealed class IntifaceService : IDisposable
     public bool IsConnected => client.Connected;
     public bool IsConnecting { get; private set; }
     public string? LastError { get; private set; }
-    public int DeviceCount => IsConnected ? client.Devices.Length : 0;
+
+    /// Everything connected that can vibrate, each under a name of its own.
+    public IReadOnlyList<(string Name, ButtplugClientDevice Device)> Toys
+    {
+        get
+        {
+            if (!IsConnected) return [];
+            var devices = client.Devices.Where(d => d.GetFeaturesWithOutput(OutputType.Vibrate).Any()).OrderBy(d => d.Index).ToList();
+            return ToyMapping.UniqueNames(devices.Select(d => d.Name)).Zip(devices).ToList();
+        }
+    }
+
+    /// Goes up whenever everything is stopped, so a send that was on its way gives up instead of starting a toy again.
+    private int stops;
+
+    /// What each device still has to be told. Only the newest strength matters when a slow one falls behind.
+    private readonly ConcurrentDictionary<uint, double> waiting = new();
+    private readonly ConcurrentDictionary<uint, byte> sending = new();
 
     public void Connect(string address)
     {
@@ -66,34 +87,42 @@ public sealed class IntifaceService : IDisposable
         catch (Exception ex) { Plugin.Log.Warning($"Error disconnecting from Intiface Central: {ex.Message}"); }
     }
 
-    /// 0 to 1 on every vibrate feature of every device. One device failing doesn't stop the others.
-    public void VibrateAll(double intensity)
+    /// 0 to 1 on every vibrate feature of one device.
+    public void Vibrate(ButtplugClientDevice device, double intensity)
     {
         if (!IsConnected) return;
-        if (intensity <= 0)
-        {
-            StopAll();
-            return;
-        }
-        _ = VibrateAllAsync(Math.Clamp(intensity, 0, 1));
+        waiting[device.Index] = Math.Clamp(intensity, 0, 1);
+        if (sending.TryAdd(device.Index, 0)) _ = SendAsync(device, Volatile.Read(ref stops));
     }
 
-    private async Task VibrateAllAsync(double intensity)
+    private async Task SendAsync(ButtplugClientDevice device, int startedAt)
     {
-        var command = new DeviceOutputCommand(OutputType.Vibrate, PercentOrSteps.FromPercent(intensity), null);
-        foreach (var device in client.Devices)
+        try
         {
-            foreach (var feature in device.GetFeaturesWithOutput(OutputType.Vibrate))
+            while (waiting.TryRemove(device.Index, out var intensity))
             {
-                try { await feature.RunOutputAsync(command, CancellationToken.None); }
-                catch (Exception ex) { Plugin.Log.Warning($"Couldn't vibrate {device.Name}: {ex.Message}"); }
+                var command = new DeviceOutputCommand(OutputType.Vibrate, PercentOrSteps.FromPercent(intensity), null);
+                foreach (var feature in device.GetFeaturesWithOutput(OutputType.Vibrate))
+                {
+                    if (Volatile.Read(ref stops) != startedAt) return;
+                    await feature.RunOutputAsync(command, CancellationToken.None);
+                }
             }
+        }
+        catch (Exception ex) { Plugin.Log.Warning($"Couldn't vibrate {device.Name}: {ex.Message}"); }
+        finally
+        {
+            sending.TryRemove(device.Index, out _);
+            // One that came in as the loop ended, which could be the one that stops the toy.
+            if (waiting.TryGetValue(device.Index, out var left)) Vibrate(device, left);
         }
     }
 
     /// The protocol's own stop for every device.
     public void StopAll()
     {
+        Interlocked.Increment(ref stops);
+        waiting.Clear();
         if (!IsConnected) return;
         _ = StopAllAsync();
     }

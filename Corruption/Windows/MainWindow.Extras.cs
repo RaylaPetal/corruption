@@ -434,8 +434,8 @@ public sealed partial class MainWindow
         {
             Theme.Heading(FontAwesomeIcon.Heartbeat, "Toys");
             var enabled = settings.ToysEnabled;
-            if (ImGui.Checkbox("Vibrate toys with arousal", ref enabled)) bridges.SetToysEnabled(enabled);
-            Theme.MutedWrapped("Through Intiface Central. During a scene, toys follow your arousal, and a climax gives a 3 second burst. The safeword stops them at once.");
+            if (ImGui.Checkbox("Vibrate toys during scenes", ref enabled)) bridges.SetToysEnabled(enabled);
+            Theme.MutedWrapped("Through Intiface Central. During a scene, each toy follows your arousal, your movement with a partner, or both, and a climax takes over for 3 seconds. The safeword stops them at once.");
 
             var address = settings.IntifaceAddress;
             ImGui.SetNextItemWidth(220 * Scale);
@@ -452,6 +452,23 @@ public sealed partial class MainWindow
                 settings.ToyMaxIntensity = max / 100f;
                 settings.Save();
             }
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip("Over every toy's own range: nothing ever goes above it.");
+
+            ImGui.AlignTextToFramePadding();
+            Theme.MutedText("Climax");
+            ImGui.SameLine(110 * Scale);
+            var climax = (int)settings.ToyClimax;
+            if (Theme.Choice("toyClimax", ToyClimaxNames, ref climax))
+            {
+                settings.ToyClimax = (ToyClimax)climax;
+                settings.Save();
+            }
+            var combat = settings.ToysPauseInCombat;
+            if (ImGui.Checkbox("Stop toys in combat", ref combat))
+            {
+                settings.ToysPauseInCombat = combat;
+                settings.Save();
+            }
 
             if (!settings.ToysEnabled) return;
             if (toys.IsConnected)
@@ -459,7 +476,8 @@ public sealed partial class MainWindow
                 Theme.StatusPill("Connected", Theme.Good);
                 ImGui.SameLine();
                 ImGui.AlignTextToFramePadding();
-                Theme.MutedWrapped($"{(toys.DeviceCount == 1 ? "1 device" : $"{toys.DeviceCount} devices")}, now at {bridges.ToyIntensity:P0}");
+                Theme.MutedWrapped($"{(toys.Toys.Count == 0 ? "No toys that vibrate. Turn one on and scan in Intiface Central." : toys.Toys.Count == 1 ? "1 toy" : $"{toys.Toys.Count} toys")}");
+                foreach (var (name, _) in toys.Toys) DrawToy(name);
             }
             else if (toys.IsConnecting)
             {
@@ -475,6 +493,60 @@ public sealed partial class MainWindow
                     : "Is Intiface Central running, with its server started?");
             }
         });
+    }
+
+    private static readonly string[] ToyClimaxNames = ["Steady", "Pulses"];
+    private static readonly string[] ToySourceNames = ["Arousal", "Movement", "Both"];
+    private static readonly string[] ToyDirectionNames = ["Either way", "Being entered", "Entering"];
+    private static readonly string[] ToyCurveNames = ["Gentle", "Even", "Strong"];
+
+    /// One toy: what it does now, and its own settings, saved under its name the first time one changes.
+    private void DrawToy(string name)
+    {
+        var toy = bridges.SettingsOf(name);
+        var changed = false;
+        ImGui.PushID(name);
+
+        var enabled = toy.Enabled;
+        if (ImGui.Checkbox(name, ref enabled)) (toy.Enabled, changed) = (enabled, true);
+        ImGui.SameLine();
+        Theme.MutedText($"now at {bridges.ToyIntensity(name):P0}");
+        ImGui.SameLine();
+        if (ImGui.SmallButton("Test")) bridges.TestToy(name);
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Runs only this toy for a second, at its own maximum.");
+
+        if (toy.Enabled)
+        {
+            ImGui.Indent();
+            var source = (int)toy.Source;
+            ImGui.SetNextItemWidth(110 * Scale);
+            if (ImGui.Combo("Follows", ref source, ToySourceNames, ToySourceNames.Length)) (toy.Source, changed) = ((ToySource)source, true);
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip("Movement is how deep and how fast you and your partner are going. Both bodies need IVCS bones for it.\nBoth uses whichever is stronger.");
+            if (toy.Source != ToySource.Arousal)
+            {
+                ImGui.SameLine();
+                var direction = (int)toy.Direction;
+                ImGui.SetNextItemWidth(130 * Scale);
+                if (ImGui.Combo("##direction", ref direction, ToyDirectionNames, ToyDirectionNames.Length)) (toy.Direction, changed) = ((ToyDirection)direction, true);
+                if (bridges.ToyFallsBack(name))
+                    ImGui.TextColored(Theme.Warning, "Following arousal for now: one of your bodies has no IVCS bones to see movement by.");
+            }
+            var curve = (int)toy.Curve;
+            ImGui.SetNextItemWidth(110 * Scale);
+            if (ImGui.Combo("Response", ref curve, ToyCurveNames, ToyCurveNames.Length)) (toy.Curve, changed) = ((ToyCurve)curve, true);
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip("Gentle stays low until the end. Strong comes up early.");
+            ImGui.SameLine();
+            var (low, high) = (toy.Min * 100f, toy.Max * 100f);
+            ImGui.SetNextItemWidth(170 * Scale);
+            if (ImGui.DragFloatRange2("Range", ref low, ref high, 1f, 0f, 100f, "%.0f%%", "%.0f%%", ImGuiSliderFlags.AlwaysClamp))
+                (toy.Min, toy.Max, changed) = (low / 100f, high / 100f, true);
+            ImGui.Unindent();
+        }
+
+        ImGui.PopID();
+        if (!changed) return;
+        settings.Toys[name] = toy;
+        settings.Save();
     }
 
     private void DrawMoodles()

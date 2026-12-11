@@ -17,6 +17,9 @@ public sealed class PlateLabels
 {
     public IReadOnlyDictionary<uint, RenderedPlate> Current { get; set; } = new Dictionary<uint, RenderedPlate>();
 
+    /// The player cleared their screen, so nothing shows until they bring it back.
+    public bool Hidden { get; set; }
+
     /// The nameplate values the last label was placed from, for the debug panel.
     public string Diagnostics { get; set; } = "No label placed yet.";
 }
@@ -73,7 +76,7 @@ public sealed unsafe class PlateOverlay : OverlayNode
 
     private void Place()
     {
-        if (failed || labels.Current.Count == 0)
+        if (failed || labels.Hidden || labels.Current.Count == 0)
         {
             HideAll();
             return;

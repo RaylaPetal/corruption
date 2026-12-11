@@ -102,6 +102,11 @@ public static partial class TitleCatalog
         Earned("both_ways", "Both Ways", "Each dripping hole counts as 4 layers instead of 3", new Modifiers { HoleStages = 4 }),
         Earned("seconds", "Seconds", "Being creampied again while dripping gives 10 arousal", new Modifiers { RefreshArousal = 10 }),
         Earned("well_bred", "Well Bred", "Your conception chance ×1.1", new Modifiers { ConceptionOwn = 1.1 }),
+        Earned("mouthful", "Mouthful", "Licking a partner clean pays ×1.5 XP", new Modifiers { LickXp = 1.5 }),
+        Earned("balls_deep", "Balls Deep", "Creampies pay ×1.25 XP", new Modifiers { CreampieXp = 1.25 }),
+        Earned("jackhammer", "Jackhammer", "Refractory period ×0.9", new Modifiers { Refractory = 0.9 }),
+        Earned("inseparable", "Inseparable", "Time with your bonded partner counts ×1.1 toward the bond", new Modifiers { BondTime = 1.1 }),
+        Earned("full_service", "Full Service", "Your climaxes pay ×1.1 XP", new Modifiers { ClimaxXp = 1.1 }, TitleSource.Hidden),
         Earned("caught_in_the_act", "Caught in the Act", "Watchers count ×1.5 in solo scenes", new Modifiers { SoloWatcherCount = 1.5 }, TitleSource.Hidden),
 
         Shop("shop_tease", "Tease", 400, "/corr climax works from 60 arousal", new Modifiers { ManualClimaxMinimum = 60 }),

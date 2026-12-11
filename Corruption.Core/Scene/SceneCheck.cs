@@ -4,7 +4,7 @@ namespace Corruption.Core;
 public enum SceneFailure
 {
     None, NeedsSetup, Paused, Hidden, NoKnownAct, NoPartner, PartnerTooFar, NoPartnerDeclaration, PartnerEmoteMismatch, ExcludedAct,
-    SoloBudgetSpent,
+    SoloBudgetSpent, Lalafell,
 }
 
 /// What the check needs, all as plain values. Declared and Observed belong to the nearest loaded partner.
@@ -71,6 +71,7 @@ public static class SceneCheck
         SceneFailure.PartnerEmoteMismatch => "Partner isn't playing what they declared",
         SceneFailure.ExcludedAct => "This animation is excluded, so it doesn't count",
         SceneFailure.SoloBudgetSpent => "Your solo time for today is used up",
+        SceneFailure.Lalafell => "Corruption isn't available for Lalafells",
         _ => failure.ToString(),
     };
 }
