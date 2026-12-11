@@ -21,9 +21,9 @@
     "DownloadLinkInstall": "https://github.com/RaylaPetal/corruption/releases/download/v0.3.9.0/Corruption-0.3.9.0.zip",
     "DownloadLinkUpdate": "https://github.com/RaylaPetal/corruption/releases/download/v0.3.9.0/Corruption-0.3.9.0.zip",
     "Changelog": "- Safer saves: progress is now written fully to disk before it replaces the old file, so a crash or power cut mid-save can't wipe it.\n- Daily backups: a copy of your progress is kept each day for the last 7 days. If your save is ever damaged or missing, the newest good backup loads by itself and you're told which day it's from.\n- Export and import: Settings has a new Backup card. Export saves this character's progress to a file you choose; import loads one back, after showing you what changes. Your current progress is backed up first. A new character can import straight from the setup screen.",
-    "LastUpdate": "1796819190",
-    "TestingAssemblyVersion": "0.3.6.3",
+    "LastUpdate": "1797021111",
+    "TestingAssemblyVersion": "0.4.0.0",
     "TestingDalamudApiLevel": 15,
-    "DownloadLinkTesting": "https://github.com/RaylaPetal/corruption/releases/download/v0.3.6.3-testing/Corruption-0.3.6.3.zip"
+    "DownloadLinkTesting": "https://github.com/RaylaPetal/corruption/releases/download/v0.4.0.0-testing/Corruption-0.4.0.0.zip"
   }
 ]
