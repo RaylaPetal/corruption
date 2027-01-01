@@ -18,10 +18,10 @@
     ],
     "IsHide": false,
     "IsTestingExclusive": false,
-    "DownloadLinkInstall": "https://github.com/RaylaPetal/corruption/releases/download/v0.4.5.1/Corruption-0.4.5.1.zip",
-    "DownloadLinkUpdate": "https://github.com/RaylaPetal/corruption/releases/download/v0.4.5.1/Corruption-0.4.5.1.zip",
+    "DownloadLinkInstall": "https://github.com/RaylaPetal/corruption/releases/download/v0.4.5.2/Corruption-0.4.5.1.zip",
+    "DownloadLinkUpdate": "https://github.com/RaylaPetal/corruption/releases/download/v0.4.5.2/Corruption-0.4.5.1.zip",
     "Changelog": "- Nurture: a confirmed pregnancy has a meter from 0 to 100, raised by cravings, scenes, belly rubs, kicks and a Check-up. The higher it is at the birth, the more Sins, lactation and traits the birth gives.\n- Labour: when the baby is due you're told, and you start labour yourself from your Profile, the HUD or /corr labour. Push with each contraction (the Push button or /corr push) and the baby is born in about a minute. Your character lies back, a swaddled newborn comes out, and there are sounds, all of which can be turned off in Settings > Pregnancy.\n- Don't want labour? Turn off \"Labour before a birth\" in Settings > Pregnancy and the baby is simply born when it's due, as before.\n- More to do while pregnant: rub your belly once a day (others can too, if you allow it), feel the baby kick from day 7, buy a Check-up in the Shop to learn a trait early, and name your children. Each trimester has its own small bonus.\n- Six new achievements with titles, and new Family tiles in your story.\n- A Cum button appears on the HUD and Profile when climaxes are by hand and arousal reaches 100.\n- Arousal falls five times faster after a minute of doing nothing.\n- Acts: a new opt-in \"Count every mod in\" a Penumbra folder, so new animations there count without being ticked.\n- Nameplates: the default text now shows prestige stars, such as \"Corrupted ♥ Lv. 40 ★2\". A ? after someone's level means it rose faster than it can be earned since you last saw them.\n- Your save and exports are sealed, and one edited by hand isn't loaded. Exports from older versions still import until 1 April 2027; export again to get a sealed one.\n- Depth during a Slappy & Grabby link works on more bodies.\n- For other plugins: a new OnCreampie event (API version 3), and Born now fires when labour ends.",
-    "LastUpdate": "1798808815",
+    "LastUpdate": "1798819519",
     "TestingAssemblyVersion": "0.4.3.1",
     "TestingDalamudApiLevel": 15,
     "DownloadLinkTesting": "https://github.com/RaylaPetal/corruption/releases/download/v0.4.3.1-testing/Corruption-0.4.3.1.zip"
