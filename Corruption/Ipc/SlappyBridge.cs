@@ -97,13 +97,20 @@ public sealed class SlappyBridge
     public System.Collections.Generic.List<(int Giver, int Receiver, int Spot, bool Mine)> Links()
         => IsAvailable ? client.Links() : [];
 
+    /// The link Corruption ended last, which Slappy may still list for a moment.
+    private (int Partner, int Spot)? justEnded;
+
     /// Asks for a link from the local player into that hole of a partner. Empty when it started or the partner was
-    /// asked, null when that link was already going, otherwise why not.
+    /// asked, null when a link into that partner was already going, otherwise why not.
     public string? StartLink(int partner, int me, string hole)
     {
         if (SpotOf(hole) is not { } spot) return "Slappy & Grabby has no link for that.";
         if (!IsAvailable) return SlappyIpc.Unavailable;
-        if (client.Links().Any(l => l.Giver == me && l.Receiver == partner && l.Spot == spot)) return null;
+        // Slappy keeps one link into a partner, so starting one into the other hole would end the one the player
+        // started by hand. Any link into them is left alone, whichever hole it's in.
+        var ended = justEnded;
+        justEnded = null;
+        if (client.Links().Any(l => l.Giver == me && l.Receiver == partner && (partner, l.Spot) != ended)) return null;
         var reply = client.StartLink(partner, spot, receive: false, ask: false);
         LastRefusal = reply.Length > 0 ? reply : null;
         Plugin.Log.Debug($"Slappy: link into {hole} of actor {partner}: {(reply.Length > 0 ? reply : "started or asked")}");
@@ -112,5 +119,9 @@ public sealed class SlappyBridge
 
     /// Ends the link from the local player into that hole of a partner. False when it wasn't going.
     public bool EndLink(int partner, string hole)
-        => SpotOf(hole) is { } spot && client.EndLink(partner, spot, receive: false);
+    {
+        if (SpotOf(hole) is not { } spot || !client.EndLink(partner, spot, receive: false)) return false;
+        justEnded = (partner, spot);
+        return true;
+    }
 }

@@ -43,7 +43,10 @@ public sealed partial class MainWindow
         ImGui.BeginChild("##settingsPage", new System.Numerics.Vector2(0, 0));
         switch (settingsTab)
         {
-            case SettingsTab.General: DrawSettingsGeneral(); break;
+            case SettingsTab.General:
+                DrawSettingsGeneral();
+                DrawPingSettings(engine);
+                break;
             case SettingsTab.Display: DrawSettingsDisplay(); break;
             case SettingsTab.Integration:
                 DrawClimaxEffectSettings(engine);
@@ -67,7 +70,7 @@ public sealed partial class MainWindow
         {
             Theme.Heading(FontAwesomeIcon.HandPaper, "Safeword");
             DrawSafewordKey();
-            Theme.MutedWrapped("Stops scene XP and arousal at once, and tells nearby players you've paused. /corr resume to continue.");
+            Theme.MutedWrapped("Stops scene XP and arousal at once. /corr resume to continue.");
         });
 
         DrawKeys();
@@ -247,7 +250,7 @@ public sealed partial class MainWindow
         Theme.CardBox("keys", () =>
         {
             Theme.Heading(FontAwesomeIcon.Keyboard, "Keys");
-            Theme.MutedWrapped("Each does what its command does, once per press, and nothing while you type. The game still gets the key too, so pick one it doesn't use.");
+            Theme.MutedWrapped("Once per press, never while you type. Pick keys the game doesn't use.");
             foreach (var (action, label) in KeyRows)
             {
                 ImGui.AlignTextToFramePadding();
@@ -259,7 +262,7 @@ public sealed partial class MainWindow
                 if (keyNotice is null) settings.Save();
             }
             if (keyNotice is not null) ImGui.TextColored(Theme.Warning, keyNotice);
-            Theme.MutedWrapped("Clear screen (/corr clear) hides everything Corruption draws on your screen, for a picture, until you press it again. Scenes go on and others still see you. The safeword brings it back. To hide from other players, use Hide me under Nearby.");
+            Theme.MutedWrapped("Clear screen hides Corruption on your screen only, until you press it again.");
         });
     }
 

@@ -8,7 +8,7 @@ namespace Corruption.Core;
 /// <param name="TitleId">The equipped title's id, or null. It may be one this version doesn't know, which shows nothing.</param>
 /// <param name="Personality">The personality's id, or null when unknown or not sent.</param>
 public readonly record struct PlateValues(int Level, double Arousal, int Prestige = 0, string? TitleId = null, string? Personality = null,
-    bool OnStage = false, int Born = 0, int Fathered = 0, bool Doubted = false)
+    bool OnStage = false, int Born = 0, int Fathered = 0, bool Doubted = false, string Role = "", string Body = "", string StatusTags = "")
 {
     /// Shown after a level and stars that <see cref="LevelWatch"/> doesn't believe.
     public const string DoubtMark = "?";
@@ -18,6 +18,9 @@ public readonly record struct PlateValues(int Level, double Arousal, int Prestig
     public Tier Tier => Progression.TierOf(Level);
 
     public TitleDef? Title => TitleCatalog.Find(TitleId);
+
+    /// The interest line: the body label, role and status tags. Empty when there's nothing to say.
+    public string Interest => InterestBook.Line(Body ?? "", Role ?? "", StatusTags ?? "");
 }
 
 /// Where the title line goes: just above the plate text, just below the name, or nowhere.
@@ -33,8 +36,8 @@ public readonly record struct PlateTexts(string Steady, string Act, string Clima
 public readonly record struct PlateScene(bool InAct, DateTime? LastClimaxUtc);
 
 /// The text over a nameplate, with its colour and, at high arousal, a glowing outline, and the title line if there is
-/// one. Empty text means only the title shows.
-public sealed record RenderedPlate(string Text, Vector3 Color, Vector3? Glow, PlateTitle? Title = null);
+/// one, and the interest line. Empty text means only the other lines show.
+public sealed record RenderedPlate(string Text, Vector3 Color, Vector3? Glow, PlateTitle? Title = null, string Interest = "");
 
 public static partial class PlateComposer
 {
@@ -52,7 +55,7 @@ public static partial class PlateComposer
 
     private static readonly Vector3 Red = new(0.95f, 0.1f, 0.15f);
 
-    private static readonly string[] KnownTokens = ["tier", "level", "arousal", "arousalBar", "prestige", "title", "personality", "children"];
+    private static readonly string[] KnownTokens = ["tier", "level", "arousal", "arousalBar", "prestige", "title", "personality", "children", "role", "body", "tags"];
 
     [GeneratedRegex(@"\{([A-Za-z]+)\}")]
     private static partial Regex TokenPattern();
@@ -69,6 +72,9 @@ public static partial class PlateComposer
             // Easygoing is the plain choice, so it shows nothing, like an unknown one.
             "personality" => PersonaCatalog.FindPersonality(values.Personality) is { } p && p.Id != PersonaIds.Easygoing ? p.Name : "",
             "children" => KinTag.Describe(values.Born, values.Fathered),
+            "role" => values.Role ?? "",
+            "body" => values.Body ?? "",
+            "tags" => values.StatusTags ?? "",
             _ => match.Value,
         });
 
@@ -91,7 +97,7 @@ public static partial class PlateComposer
         var t = (float)Math.Clamp(values.Arousal / 100, 0, 1);
         // A token that shows nothing, such as the stars before a prestige, leaves no stray space at either end.
         return new RenderedPlate(WithStage(Render(template, values).Trim(), values), Vector3.Lerp(TierColor(values.Tier), Red, t), forceGlow || values.Arousal >= GlowFrom ? Red : null,
-            TitleOf(values));
+            TitleOf(values), values.Interest);
     }
 
     public const string StageMarker = "On stage";
@@ -103,6 +109,9 @@ public static partial class PlateComposer
     /// The title line alone, for a plate whose text is turned off. Null without a known title.
     public static RenderedPlate? TitleOnly(PlateValues values)
         => TitleOf(values) is { } title ? new RenderedPlate("", Vector3.One, null, title) : null;
+
+    /// The interest line's one colour: a soft rose that doesn't change with arousal.
+    public static readonly Vector3 InterestColor = new(0.98f, 0.72f, 0.82f);
 
     public static PlateTitle? TitleOf(PlateValues values) => values.Title is { } title ? new PlateTitle(title.Name, TitleColor(title)) : null;
 

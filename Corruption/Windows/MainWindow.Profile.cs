@@ -20,6 +20,7 @@ public sealed partial class MainWindow
         DrawStatusCard(engine);
         DrawPregnancyCard(engine);
         DrawProfileCard(engine);
+        DrawInterestCard(engine);
         DrawPrestigeCard(engine);
         DrawStory(engine);
     }

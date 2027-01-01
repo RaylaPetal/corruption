@@ -534,6 +534,9 @@ public sealed partial class MainWindow
         ImGui.SetNextItemWidth(200 * Scale);
         if (ImGui.SliderFloat("Size at full term", ref size, 50f, 300f, "%.0f%%")) settings.BellySize = size / 100f;
         if (ImGui.IsItemDeactivatedAfterEdit()) settings.Save();
+        var test = bridges.BellyTest;
+        if (ImGui.Checkbox("Test it: show a full-term belly on me now", ref test)) bridges.BellyTest = test;
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Shows the belly at the size above without being pregnant, so you can check it on your body and pick a size.\nOnly you see the test. It ends when you untick it or close this window.");
         ImGui.EndDisabled();
         var clothes = settings.BellyClothes * 100f;
         ImGui.SetNextItemWidth(200 * Scale);
@@ -548,8 +551,9 @@ public sealed partial class MainWindow
             settings.Save();
         }
         if (bridges.Belly.Problem is { } problem) ImGui.TextColored(Theme.Warning, problem);
+        else if (bridges.BellyTest && grow && bridges.BellyAmount > 0) ImGui.TextColored(Theme.Good, $"Test belly showing, using {bridges.Belly.LastUsed}. See no belly? Then it doesn't work on this body.");
         else if (bridges.BellyAmount > 0) ImGui.TextColored(Theme.Good, $"Showing now, at {bridges.BellyAmount:P0} of full term, using {bridges.Belly.LastUsed}.");
-        Theme.MutedWrapped("Once a pregnancy is confirmed your belly grows a little every day until the birth, with nothing to set up. It looks best on a body with a belly bone, such as Eve, Rue or YAS; other bodies get a wider waist. If clothes clip through it, raise \"Clothes follow the belly\" or lower the size. Corruption draws it, so players with Corruption see yours and you see theirs; anyone without it sees no belly. It works together with a belly design or mod chosen below.");
+        Theme.MutedWrapped("Grows a little every day once a pregnancy is confirmed. Players with Corruption see it. If clothes clip, raise \"Clothes follow the belly\".");
     }
 
     private static readonly string[] MilkConsentNames = ["Nobody", "My scene partner and bonded partners", "Anyone standing close"];
@@ -578,7 +582,7 @@ public sealed partial class MainWindow
         var now = DateTime.UtcNow;
         if (engine.IsLactating(now))
             ImGui.TextColored(Theme.Good, $"Lactating now: milk at {Math.Floor(engine.MilkLevel(now)):0}%, ending in {ProfileTimers.Describe(p.LactatingUntilUtc - now)}{(p.Aching ? ", aching" : "")}.");
-        Theme.MutedWrapped($"A birth starts {Lactation.Days} days of lactation. Milk fills over {Lactation.HoursToFull:0} hours, and arousal builds a little faster while it lasts. A climax in a scene milks you, and the Milk button on your Profile or the HUD, or /corr milk, does it any time; each pays a few Sins, and every day you're milked adds a day, up to {Lactation.MaxDays}. End a day full and unmilked and you ache, with arousal slower, until you are. Other players with Corruption can milk you too, from the HUD or /corr milk with you targeted, when you allow it above and they stand close. With Slappy & Grabby a milking shows as milk on your chest. Turning this off ends it at once.");
+        Theme.MutedWrapped($"A birth starts {Lactation.Days} days of milk, up to {Lactation.MaxDays} when you're milked every day. A scene climax, the Milk button or /corr milk milks you.");
     }
 
     private static readonly string[] RubConsentNames = ["Nobody", "My scene partner, bonded partners and the father", "Anyone standing close"];
@@ -649,10 +653,10 @@ public sealed partial class MainWindow
             settings.ShowOthersLabour = othersLie;
             settings.Save();
         }
-        Theme.MutedWrapped($"Nurture: a confirmed pregnancy keeps a meter from 0 to {Nurture.Max:0} that only goes up. The day's craving, time in scenes, belly rubs, kicks, a Check-up from the Shop and pushing in labour raise it, and the birth pays by it: Cared for from {Nurture.CaredForFrom:0} (×1.25 Sins), Cherished from {Nurture.CherishedFrom:0} (×1.5 Sins and a day more of lactation), Doted on at {Nurture.Max:0} (×2 Sins, two days more, and a third trait for each child). Your Profile shows it.");
-        Theme.MutedWrapped($"Belly rubs: rub your own once a day from your Profile, the HUD or /corr rub. Other players with Corruption can rub it too, from their HUD or /corr rub with you targeted, when you allow it above and they stand within {Labour.ReachYalms:0} yalms; each counts once a day, three a day in all. From day {PregnancyBook.KickDay:0} the baby kicks now and then during scenes, and anyone standing close feels it.");
-        Theme.MutedWrapped($"Trimesters: the first starts each day queasy, and five minutes in a scene or your craving settles it for a little more arousal that day. In the second, the glow pays ×{PregnancyBook.GlowTickXp:0.##} XP while you're watched or in a group scene. In the third, closeness pays ×{PregnancyBook.ClosenessTickXp:0.##} XP with the father or a bonded partner, and from day {PregnancyBook.MilkComingDay:0} your milk comes in.");
-        Theme.MutedWrapped($"Labour: when the pregnancy is due you're told, and it waits until you start labour from your Profile, the HUD or /corr labour. A contraction comes every {Labour.Every:0} seconds; push in {Labour.Pushes} of them with the Push button or /corr push and the baby is born, in about a minute. With someone with Corruption close it takes {Labour.PushesWithCompany}. Once labour has started, do nothing and the birth comes by itself after five minutes. Turn \"Labour before a birth\" off above and there's none of it: the baby is born when it's due.");
+        Theme.MutedWrapped($"Nurture: a meter to {Nurture.Max:0}, raised by cravings, scenes, rubs, kicks and a Check-up. The higher it is, the better the birth.");
+        Theme.MutedWrapped($"Belly rubs: your own once a day (/corr rub). Others within {Labour.ReachYalms:0} yalms can too, if allowed above.");
+        Theme.MutedWrapped("Trimesters: each gives its own small bonus.");
+        Theme.MutedWrapped($"Labour: start it when the baby is due (/corr labour), then push through {Labour.Pushes} contractions (/corr push).");
     }
 
     /// The whole-pregnancy belly, which goes on once a pregnancy is confirmed whether or not tier visuals are on.
@@ -664,7 +668,7 @@ public sealed partial class MainWindow
         p.Visuals.TryGetValue(slot.Key, out var choice);
         ImGui.SameLine();
         Theme.MutedWrapped(VisualSet.Describe(choice));
-        Theme.MutedWrapped("One Glamourer design and any number of Penumbra mods, all on together for the whole pregnancy once it's confirmed, and off at the birth. While tier visuals are on, a trimester's own visual there goes on instead during that trimester. Synced players see it like any other change to your look.");
+        Theme.MutedWrapped("One Glamourer design plus any number of Penumbra mods, from confirmation to the birth.");
 
         ImGui.PushID("belly");
         if (Theme.Choice("bellyKind", VisualKindNames, ref bellyKind)) bellyFilter = "";
@@ -691,7 +695,7 @@ public sealed partial class MainWindow
             Theme.Heading(FontAwesomeIcon.Seedling, "Pregnancy");
             if (!p.Enabled)
             {
-                Theme.MutedWrapped("Off. Turn it on for a 7-day cycle, conception in scenes, a 14-day pregnancy with cravings, and pregnancy items in the Shop. Nothing about it shows to others unless you choose Moodles, except to synced Corruption players.");
+                Theme.MutedWrapped("Off. Turn it on for a 7-day cycle, conception in scenes and a 14-day pregnancy.");
                 ImGui.Checkbox("I can carry", ref draftCarry);
                 ImGui.SameLine();
                 ImGui.Checkbox("I can breed", ref draftBreed);
@@ -723,21 +727,21 @@ public sealed partial class MainWindow
                     scene.SaveProgress();
                 }
                 if (ImGui.IsItemDeactivatedAfterEdit()) scene.SaveProgress();
-                Theme.MutedWrapped($"×1 is normal: up to {CycleClock.PhaseOf(5).ConceptionChance:P0} on ovulation day. Only a partner's creampie can make you pregnant, one roll each time. With Slappy & Grabby it needs Slappy there and \"Take creampies in: Pussy\" left on in Settings. With Cummy it needs \"Get layered when a partner climaxes\" on, Cummy's plugin API 6 and \"Creampie: pussy\" not blocked in Cummy; one sent straight from Cummy's menu rolls too, at most once a minute each. A shot outside never can, and a creampie in your ass only with the setting below.");
+                Theme.MutedWrapped($"×1 is normal: up to {CycleClock.PhaseOf(5).ConceptionChance:P0} on ovulation day. Only a partner's creampie can make you pregnant.");
                 var untagged = p.AllowUntaggedBreeders;
                 if (ImGui.Checkbox("Partners without Corruption can get me pregnant", ref untagged))
                 {
                     p.AllowUntaggedBreeders = untagged;
                     scene.SaveProgress();
                 }
-                Theme.MutedWrapped("Off: only a partner whose own Corruption says they can breed. On: a partner with no Corruption counts too, at your own chance, such as one who fills you through a Slappy link. They're kept as the father on your side only; nothing is sent to them.");
+                Theme.MutedWrapped("On: a partner without Corruption can get you pregnant too.");
                 var anal = p.AnalCanConceive;
                 if (ImGui.Checkbox("Anal creampies can get me pregnant", ref anal))
                 {
                     p.AnalCanConceive = anal;
                     scene.SaveProgress();
                 }
-                Theme.MutedWrapped("Off: only a creampie in your pussy rolls. On: one in your ass rolls too, at the same chance.");
+                Theme.MutedWrapped("On: a creampie in your ass can make you pregnant too.");
                 if (settings.ClimaxEffect == ClimaxEffect.Cummy)
                 {
                     if (!cummy.HasV6)

@@ -334,17 +334,22 @@ public class BondTests
     }
 
     [Fact]
-    public void UpToThreeBondsAndRequests()
+    public void UpToFiveBondsAndRequests()
     {
         var (save, book) = Book();
+        var fay = new PeerRecord { Name = "Fay F", World = "W" };
+        var gus = new PeerRecord { Name = "Gus G", World = "W" };
         Bond(book, Bob);
         Bond(book, Carol);
         Assert.Null(book.Request(Dan.Key));
-        Assert.True(book.IsFull);
-        Assert.Contains("up to 3", book.Request(Eve.Key));
-        Assert.Equal([Bob.Key, Carol.Key, Dan.Key], save.Bonds.Select(b => b.Key));
-        book.Unbond(Dan.Key);
         Assert.Null(book.Request(Eve.Key));
+        Assert.False(book.IsFull);
+        Assert.Null(book.Request(fay.Key));
+        Assert.True(book.IsFull);
+        Assert.Contains("up to 5", book.Request(gus.Key));
+        Assert.Equal([Bob.Key, Carol.Key, Dan.Key, Eve.Key, fay.Key], save.Bonds.Select(b => b.Key));
+        book.Unbond(Dan.Key);
+        Assert.Null(book.Request(gus.Key));
     }
 
     [Fact]
@@ -399,13 +404,14 @@ public class BondTests
     [InlineData("B1|-")]
     [InlineData("B1|0123abcd")]
     [InlineData("B1|0123abcd,89abcdef,00000000")]
+    [InlineData("B1|0123abcd,89abcdef,00000000,11111111,22222222")]
     public void TheBondsTagRoundTrips(string text) => Assert.Equal(text, BondsTag.Parse(text)!.Value.Format());
 
     [Theory]
     [InlineData(null)]
     [InlineData("B2|0123abcd")]
     [InlineData("B1|nothash!")]
-    [InlineData("B1|0123abcd,89abcdef,00000000,11111111")]
+    [InlineData("B1|0123abcd,89abcdef,00000000,11111111,22222222,33333333")]
     [InlineData("B1|0123abcd|x")]
     public void AnythingElseIsNotABondsTag(string? text) => Assert.Null(BondsTag.Parse(text));
 

@@ -263,11 +263,13 @@ public sealed class SceneService : IDisposable, IEngineHost
         var labels = new Dictionary<uint, RenderedPlate>();
         var titles = settings.TitlePosition != TitlePosition.Off;
 
-        // With the text turned off, the title can still show on its own.
+        // With the text turned off, the title and the interest line can still show on their own.
         RenderedPlate? Label(bool showText, PlateValues values, PlateScene scene)
         {
+            var interest = settings.ShowInterestLine ? values.Interest : "";
             var label = showText ? PlateComposer.ComposeNow(now, texts, values, scene) : titles ? PlateComposer.TitleOnly(values) : null;
-            return titles || label is null ? label : label with { Title = null };
+            if (label is null) return interest.Length > 0 ? new RenderedPlate("", Vector3.One, null, null, interest) : null;
+            return label with { Title = titles ? label.Title : null, Interest = interest };
         }
 
         if (!engine.IsExcluded && Label(settings.PlateShowOwn, engine.OwnPlate, engine.OwnPlateScene) is { } own) labels[me.EntityId] = own;
@@ -368,7 +370,7 @@ public sealed class SceneService : IDisposable, IEngineHost
             if (bump is { Labour: true }) labours.Add((distance, new BellyPose.Lying(pc.ObjectIndex, pc.EntityId)));
             nearby.Add((pc.EntityId, new VisiblePlayer(player, distance, PoseReader.Read(pc), tag, heels.ReadExtra(pc.ObjectIndex),
                 heels.ReadBody(pc.ObjectIndex), heels.ReadTitle(pc.ObjectIndex), heels.ReadPersona(pc.ObjectIndex), heels.ReadSignal(pc.ObjectIndex), heels.ReadLanding(pc.ObjectIndex), heels.ReadBonds(pc.ObjectIndex), onStage, pc.Position, heels.ReadKin(pc.ObjectIndex), heels.ReadMilk(pc.ObjectIndex),
-                bump, heels.ReadRub(pc.ObjectIndex))));
+                bump, heels.ReadRub(pc.ObjectIndex), heels.ReadInterest(pc.ObjectIndex), heels.ReadPing(pc.ObjectIndex))));
         }
         bridges.OtherBellies = [.. bellies.OrderBy(b => b.Distance).Select(b => b.Target)];
         bridges.OtherLabours = [.. labours.OrderBy(b => b.Distance).Select(b => b.Target)];
@@ -376,7 +378,7 @@ public sealed class SceneService : IDisposable, IEngineHost
         if (DebugPartnerActive)
         {
             var debug = new PeerRecord { Name = DebugName, World = DebugWorld };
-            nearby.Add((0, new VisiblePlayer(debug, DebugDistance, DebugTag.Pose, DebugTag, DebugExtra, DebugBody, DebugTitle, DebugPersona, DebugSignal, DebugLanding, OnStage: DebugOnStage, Kin: DebugKin, Milk: DebugMilk, Bump: DebugBump, Rub: DebugRub)));
+            nearby.Add((0, new VisiblePlayer(debug, DebugDistance, DebugTag.Pose, DebugTag, DebugExtra, DebugBody, DebugTitle, DebugPersona, DebugSignal, DebugLanding, OnStage: DebugOnStage, Kin: DebugKin, Milk: DebugMilk, Bump: DebugBump, Rub: DebugRub, Interest: DebugInterest, Ping: DebugPing)));
             // The simulated player has no body to face, so being on stage is enough to be watched.
             if (performer is null && AudienceCheck.IsPerforming(DebugOnStage, DebugTag)) performer = debug;
         }
@@ -481,6 +483,10 @@ public sealed class SceneService : IDisposable, IEngineHost
     public bool PublishBumpTag(string? value) => heels.PublishBump(value);
 
     public bool PublishRubTag(string? value) => heels.PublishRub(value);
+
+    public bool PublishInterestTag(string? value) => heels.PublishInterest(value);
+
+    public bool PublishPingTag(string? value) => heels.PublishPing(value);
 
     /// Their own chest for null, otherwise that player's, who has to be in view.
     public void SlappyGrope(PeerRecord? other)
@@ -803,6 +809,10 @@ public sealed class SceneService : IDisposable, IEngineHost
     public MilkTag? DebugMilk { get; set; }
     public BumpTag? DebugBump { get; set; }
     public RubTag? DebugRub { get; set; }
+
+    /// The simulated player can be pinged, and can ping.
+    public InterestTag? DebugInterest { get; set; } = InterestTag.Empty;
+    public PingTag? DebugPing { get; set; }
 
     /// This character's own landing tag, as SimpleHeels has it.
     public LandingTag? DebugOwnLanding => heels.ReadLanding(0);

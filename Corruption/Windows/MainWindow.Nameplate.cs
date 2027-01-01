@@ -60,6 +60,13 @@ public sealed partial class MainWindow
             ImGui.NewLine();
             Theme.MutedWrapped("Your title comes from the title picker on Profile, not from your tier. It still shows above your name when the text is off.");
 
+            var interest = settings.ShowInterestLine;
+            if (ImGui.Checkbox("Body, role and status tags line", ref interest))
+            {
+                settings.ShowInterestLine = interest;
+                settings.Save();
+            }
+
             var size = settings.PlateScale;
             ImGui.SetNextItemWidth(180 * Scale);
             if (ImGui.SliderFloat("Size", ref size, 0.5f, 2f, "%.2f"))
@@ -82,7 +89,7 @@ public sealed partial class MainWindow
             TextRow("Normally", "##steady", settings.PlateTemplate, t => settings.PlateTemplate = t);
             TextRow("With arousal", "##act", settings.PlateActTemplate, t => settings.PlateActTemplate = t);
             TextRow("On climax", "##climax", settings.PlateClimaxTemplate, t => settings.PlateClimaxTemplate = t);
-            Theme.MutedText("Tokens: {tier} {level} {arousal} {arousalBar} {prestige} {title} {personality} {children}");
+            Theme.MutedText("Tokens: {tier} {level} {arousal} {arousalBar} {prestige} {title} {personality} {children} {role} {body} {tags}");
             Theme.MutedWrapped("A ? after someone's level or stars means it rose faster than it can be earned since you last saw them.");
 
             var unknown = PlateComposer.UnknownTokens(settings.PlateTemplate + settings.PlateActTemplate + settings.PlateClimaxTemplate);
@@ -125,6 +132,8 @@ public sealed partial class MainWindow
     private void DrawPlatePreview(RenderedPlate preview)
     {
         var title = settings.TitlePosition == TitlePosition.Off ? null : preview.Title;
+        if (settings.ShowInterestLine && preview.Interest.Length > 0)
+            DrawPreviewTitle(new PlateTitle(preview.Interest, PlateComposer.InterestColor));
         if (title is not null && settings.TitlePosition == TitlePosition.Above) DrawPreviewTitle(title);
         DrawPreviewText(preview);
         if (title is not null && settings.TitlePosition == TitlePosition.Below)

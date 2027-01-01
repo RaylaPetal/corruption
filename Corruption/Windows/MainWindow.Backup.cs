@@ -41,9 +41,7 @@ public sealed partial class MainWindow
             if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.FileExport, "Export progress")) OpenExportDialog();
             ImGui.SameLine();
             if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.FileImport, "Import progress")) OpenImportDialog();
-            Theme.MutedWrapped("A backup of your progress is kept automatically each day, for the last 7 days. Export to keep a copy "
-                + "somewhere else, such as before reinstalling or moving to another PC. An import replaces this character's progress. "
-                + "Exports and the save itself are sealed: one that was edited by hand isn't loaded.");
+            Theme.MutedWrapped("A backup is kept each day for 7 days. An import replaces this character's progress, and an export edited by hand isn't loaded.");
         });
     }
 

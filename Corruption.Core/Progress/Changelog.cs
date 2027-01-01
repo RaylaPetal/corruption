@@ -9,6 +9,17 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<ChangelogEntry> Entries =
     [
+        new("0.4.5.1",
+        [
+            "What you show others: on your Profile, choose a body label (F, F+ or M), a role (Top, Bottom or Switch) and up to two status tags: DTF, Free Use, Ask First or Just Watching. Nothing is shown until you choose it. Change them whenever you like; they don't affect anything you earn.",
+            "Nameplates: a new line shows the body label, the role and the status tags a player chose, such as \"F+ · Top · DTF\", for you and for other players with Corruption. Turn it off on the Nameplate page. {role}, {body} and {tags} put them in your own text.",
+            "Pings: right-click a nearby player with Corruption and choose \"Corruption: Show interest\", use their row on Nearby, or target them and type /corr ping. Pick what you'd like (play, top, bottom, watch, be watched or cuddle) and it pops up on their screen. They can answer \"Interested too\", which pops up on yours, or dismiss it, which tells you nothing.",
+            "Pings only reach players with Corruption who are synced with you and nearby. Settings > General > Pings decides who can ping you (nobody, bonded partners or anyone), lists the players you've muted, and can take the right-click entry away.",
+            "Bonds: you can now have up to 5 bonds and requests, up from 3. Players on an older version only see your bonds while you have 3 or fewer.",
+            "Fixed: /corr climax said there was no verified scene while a Slappy & Grabby link with a partner without Corruption was earning.",
+            "Fixed: \"Start Slappy links in scenes\" could end a link you started by hand by starting its own in the other hole. Any link you have into that partner is now left alone.",
+            "Growing belly: Settings > Pregnancy has a test that shows a full-term belly on you right away, so you can check it works on your body and pick the size. Only you see the test.",
+        ]),
         new("0.4.5.0",
         [
             "Nurture: a confirmed pregnancy has a meter from 0 to 100, raised by cravings, scenes, belly rubs, kicks and a Check-up. The higher it is at the birth, the more Sins, lactation and traits the birth gives.",

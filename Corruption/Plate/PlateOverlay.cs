@@ -43,6 +43,8 @@ public sealed unsafe class PlateOverlay : OverlayNode
     private readonly RenderedPlate?[] shownOn = new RenderedPlate?[AddonNamePlate.NumNamePlateObjects];
     private readonly TextNode?[] titleNodes = new TextNode?[AddonNamePlate.NumNamePlateObjects];
     private readonly PlateTitle?[] titleShownOn = new PlateTitle?[AddonNamePlate.NumNamePlateObjects];
+    private readonly TextNode?[] interestNodes = new TextNode?[AddonNamePlate.NumNamePlateObjects];
+    private readonly string?[] interestShownOn = new string?[AddonNamePlate.NumNamePlateObjects];
 
     /// The title is a little smaller than the plate text, so the two read as a pair.
     private const float TitleScale = 0.85f;
@@ -120,6 +122,7 @@ public sealed unsafe class PlateOverlay : OverlayNode
             if (shown[i]) continue;
             if (nodes[i] is { IsVisible: true } node) node.IsVisible = false;
             if (titleNodes[i] is { IsVisible: true } title) title.IsVisible = false;
+            if (interestNodes[i] is { IsVisible: true } interest) interest.IsVisible = false;
         }
     }
 
@@ -168,6 +171,8 @@ public sealed unsafe class PlateOverlay : OverlayNode
             shownOn[index] = null;
         }
 
+        // The top of what's drawn above the name so far: the interest line goes on top of it.
+        var top = hasText ? textY : drawnTop - (Gap + settings.PlateOffsetY) * plateScale;
         var titleNode = TitleNode(index);
         if (label.Title is not { } title || settings.TitlePosition == TitlePosition.Off)
         {
@@ -195,13 +200,38 @@ public sealed unsafe class PlateOverlay : OverlayNode
             }
             else
             {
-                titleY = hasText ? textY - titleHeight : drawnTop - titleHeight - (Gap + settings.PlateOffsetY) * plateScale;
+                titleY = top - titleHeight;
+                top = titleY;
                 titleNode.AlignmentType = AlignmentType.Bottom;
             }
             titleNode.FontSize = (byte)titleSize;
             titleNode.Size = new Vector2(width, titleHeight);
             titleNode.Position = new Vector2(centerX - width / 2f, titleY);
             titleNode.IsVisible = true;
+        }
+
+        // The interest line, in its one colour, above the text and an Above title.
+        var interestNode = NodeIn(interestNodes, index);
+        if (label.Interest.Length == 0)
+        {
+            interestNode.IsVisible = false;
+            interestShownOn[index] = null;
+        }
+        else
+        {
+            if (interestShownOn[index] != label.Interest)
+            {
+                interestShownOn[index] = label.Interest;
+                interestNode.String = label.Interest;
+                interestNode.TextColor = new Vector4(PlateComposer.InterestColor, 1f);
+                interestNode.TextOutlineColor = Edge;
+            }
+            var interestSize = Math.Max(MinFontSize, fontSize * TitleScale);
+            var interestHeight = interestSize * 1.3f;
+            interestNode.FontSize = (byte)interestSize;
+            interestNode.Size = new Vector2(width, interestHeight);
+            interestNode.Position = new Vector2(centerX - width / 2f, top - interestHeight);
+            interestNode.IsVisible = true;
         }
 
         labels.Diagnostics = $"plate scale {plateScale:0.00}, name font {nameText->FontSize}, alignment {alignment}, "
@@ -242,8 +272,10 @@ public sealed unsafe class PlateOverlay : OverlayNode
         {
             if (nodes[i] is { IsVisible: true } node) node.IsVisible = false;
             if (titleNodes[i] is { IsVisible: true } title) title.IsVisible = false;
+            if (interestNodes[i] is { IsVisible: true } interest) interest.IsVisible = false;
             shownOn[i] = null;
             titleShownOn[i] = null;
+            interestShownOn[i] = null;
         }
     }
 }

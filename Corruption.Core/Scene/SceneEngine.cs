@@ -92,6 +92,12 @@ public interface IEngineHost
     /// Writes the stage tag, or removes it when null. False when it couldn't be written.
     bool PublishStageTag(string? value) => true;
 
+    /// Writes the interest tag (role and status tags), or removes it when null. False when it couldn't be written.
+    bool PublishInterestTag(string? value) => true;
+
+    /// Writes the ping tag, or removes it when null. False when it couldn't be written.
+    bool PublishPingTag(string? value) => true;
+
     /// Presses the local character's Slappy climax heart, for a climax Corruption fired. Nothing comes back.
     void SlappyClimax() { }
 
@@ -127,11 +133,12 @@ public interface IEngineHost
 /// without the body tag, which still sends Cummy layer tells.
 /// TitleId is the id from their title tag, null for none or a client without titles. Persona is null for a client
 /// without personalities. Signal is what they're telling one scene partner, null for nothing. Landing is where their
-/// last climax lands on someone, null for nothing.
+/// last climax lands on someone, null for nothing. Interest is null for a client that can't be pinged.
 public readonly record struct VisiblePlayer(PeerRecord Player, double Distance, PoseKey? Pose, PresenceTag Tag, ExtraTag? Extra = null,
     BodyTag? Body = null, string? TitleId = null, PersonaTag? Persona = null, SignalTag? Signal = null,
     LandingTag? Landing = null, BondsTag? Bonds = null, bool OnStage = false, Vector3? Position = null,
-    KinTag? Kin = null, MilkTag? Milk = null, BumpTag? Bump = null, RubTag? Rub = null);
+    KinTag? Kin = null, MilkTag? Milk = null, BumpTag? Bump = null, RubTag? Rub = null,
+    InterestTag? Interest = null, PingTag? Ping = null);
 
 /// One second's worth of game state.
 /// <param name="LayersWorn">Cummy layer stages worn, 0 when Cummy can't say.</param>
@@ -292,14 +299,16 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     public PlateValues? PlateOf(PeerRecord player)
         => tags.TryGetValue(player.Key, out var tag)
             ? new PlateValues(tag.Level, tag.Arousal, StarsOf(player), TitleOf(player), PersonaOf(player)?.Personality, onStage.Contains(player.Key),
-                KinOf(player)?.Born ?? 0, KinOf(player)?.Fathered ?? 0)
+                KinOf(player)?.Born ?? 0, KinOf(player)?.Fathered ?? 0, Role: InterestCatalog.RoleName(InterestOf(player)?.Role ?? Role.NotSet),
+                Body: BodyLabelOf(player), StatusTags: InterestOf(player)?.StatusText ?? "")
             : null;
 
     /// A nearby player's stars, from their extra tag; 0 when they have none.
     public int StarsOf(PeerRecord player) => extras.TryGetValue(player.Key, out var extra) ? extra.Stars : 0;
 
     public PlateValues OwnPlate => new(save.Level, save.Arousal, save.Prestige, TitleBook.Equipped(save)?.Id, PersonaBook.Personality(save).Id, OnStage,
-        save.Pregnancy.Enabled ? save.Pregnancy.ChildrenBorn : 0, save.Pregnancy.Enabled ? save.Pregnancy.Fathered : 0);
+        save.Pregnancy.Enabled ? save.Pregnancy.ChildrenBorn : 0, save.Pregnancy.Enabled ? save.Pregnancy.Fathered : 0,
+        Role: InterestCatalog.RoleName(save.Role), Body: OwnBodyLabel, StatusTags: InterestBook.TagOf(save).StatusText);
 
     public PlateScene OwnPlateScene => new(Status.Act is not null && !save.Paused, lastOwnClimax);
 
@@ -320,6 +329,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         lastBonds = null;
         stagePublished = false;
         lastKin = null;
+        lastInterest = null;
     }
 
     /// A nearby player's body tag, or null when their client has none.
@@ -401,6 +411,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         ReadTags(now, sample.Visible);
         ReadKin(now, sample.Visible);
         ReadCare(now, sample.Visible);
+        ReadInterest(now, sample.Visible);
         LandWaiting(now);
         // After the tags, so a climax that arrives both ways in one second is credited from the tag.
         NoteSlappyClimax(now);
@@ -442,6 +453,8 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         }
         var act = linked is not null ? SlappyRules.LinkAct : sample.OwnAct;
         var scenePartner = linked ?? (solo ? null : nearest?.Player);
+        // A linked partner may have no Corruption, and so no tag to be the nearest by: a climax is still with them.
+        if (linked is not null) nearestInRange = linked;
         verifiedAct = verified ? act : null;
 
         if (verified)
@@ -534,6 +547,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         PublishMilk(now);
         PublishBump(now);
         PublishRub(now);
+        PublishInterest(now);
         PayRewards();
         SyncTitles();
         NoteApiTransitions(now);
@@ -567,6 +581,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         Audience = null;
         UpdateGroup([], null);
         ReadTags(now, []);
+        ReadInterest(now, []);
         EndLinks();
         if (sceneStarted is not null)
         {
@@ -583,6 +598,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         PublishMilk(now);
         PublishBump(now);
         PublishRub(now);
+        PublishInterest(now);
     }
 
     /// The scene has ended: its summary becomes the last scene and goes to the host.

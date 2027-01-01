@@ -27,6 +27,12 @@ public sealed class Settings : IPluginConfiguration
     /// Where the equipped title shows, for every plate this client draws.
     public TitlePosition TitlePosition { get; set; } = TitlePosition.Above;
 
+    /// The line with the body label, role and status tags, for every plate this client draws.
+    public bool ShowInterestLine { get; set; } = true;
+
+    /// "Corruption: Show interest" in the game's right-click menu on a player.
+    public bool PingContextMenu { get; set; } = true;
+
     public bool ShowHud { get; set; } = true;
 
     /// Shows the HUD while a scene with a partner is running, even with ShowHud off.

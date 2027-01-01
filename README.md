@@ -51,8 +51,16 @@ Your animations don't need to match. Each of you just plays something from your 
 - Watchers, streaks, bonds and being marked or filled all add XP.
 
 ### 💞 Bonds
-- Bond with up to **3** favourite partners from **Nearby**.
+- Bond with up to **5** favourite partners from **Nearby**.
 - Each bond grows with time together and unlocks perks with that partner: faster arousal, climax rewards and more XP.
+
+### 🔔 Roles, status tags and pings
+- On **Profile**, choose a **body label** (F, F+ or M, where F+ is a female body with a penis), a **role** (Top, Bottom or Switch) and up to **2 status tags**: DTF, Free Use, Ask First or Just Watching.
+- **Nothing is shown until you choose it**, and all of it is free to change and doesn't affect anything you earn.
+- A line over nameplates shows what a player chose, such as "F+ · Top · DTF".
+- **Ping** a nearby player to say you're interested: right-click them and choose **Corruption: Show interest**, use their row on **Nearby**, or target them and type `/corr ping`. Pick play, top, bottom, watch, be watched or cuddle, and it pops up on their screen.
+- They can answer **Interested too**, which pops up on yours, or dismiss it. You only ever hear about a yes, and nothing is saved or earned either way.
+- A ping only reaches players with Corruption who are **synced with you and nearby**. It isn't a way to find strangers.
 
 ### 🎭 Personality and titles
 - Pick a personality (Shy, Dominant, Hypersexual…) and traits, each with a perk and a catch. Some pairs have chemistry.
@@ -101,6 +109,7 @@ Your animations don't need to match. Each of you just plays something from your 
 | `/corr stage` | Go on stage, or leave it |
 | `/corr milk` | Be milked, any time while lactating. With a player who has milk targeted, milk them |
 | `/corr rub` | Rub your belly, once a day while pregnant. With a pregnant player targeted, rub theirs |
+| `/corr ping <what>` | Tell the player you've targeted you're interested: `play`, `top`, `bottom`, `watch`, `show` (be watched) or `cuddle` |
 | `/corr labour` | Start labour, once the baby is due |
 | `/corr push` | Push with a contraction, in labour |
 | `/corr hud` | Show or hide the HUD |
@@ -115,6 +124,7 @@ Your animations don't need to match. Each of you just plays something from your 
 - **Safeword:** Ctrl+Shift+End (or `/corr pause`) stops everything at once, toys included.
 - **Hide me:** `/corr hide` makes you invisible to other Corruption players.
 - **Only synced players** ever see your Corruption info. Everyone else sees nothing.
+- **Pings are yours to allow.** **Settings → General → Pings** decides who can ping you: nobody, bonded partners or anyone. Mute a player from their ping and they're never shown again. Nobody is told when their ping isn't shown. A player can ping you once a minute at most.
 - **Your progress is yours.** It's saved on your PC, with daily backups kept automatically. Export or import it any time from **Settings → Backup**. The save and its exports are sealed, so one edited by hand isn't loaded, and a level that rises faster than it can be earned shows a **?** to other players.
 - **Lalafells** can't take part, as themselves or as a partner. Their progress is kept in case they change race.
 

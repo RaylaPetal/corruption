@@ -208,7 +208,7 @@ public sealed partial class MainWindow
         Theme.CardBox("otherPlugins", () =>
         {
             Theme.Heading(FontAwesomeIcon.Plug, "Other plugins");
-            Theme.MutedWrapped("Other plugins can always read your level, arousal, scene, cycle and pregnancy through Corruption's plugin API. Turning this on lets them act on you too. It's off until you do, for this character only.");
+            Theme.MutedWrapped("Lets other plugins act on you, not only read your stats. Off by default, for this character only.");
             var allowed = consent.Allowed;
             if (ImGui.Checkbox("Let other plugins control Corruption", ref allowed))
             {
@@ -248,7 +248,7 @@ public sealed partial class MainWindow
                 settings.RemoveVisualWhilePaused = paused;
                 settings.Save();
             }
-            Theme.MutedWrapped("Synced players see these like any other change to your look, whether or not they have Corruption.");
+            Theme.MutedWrapped("Synced players see these, with or without Corruption.");
 
             var visuals = bridges.Visuals;
             if (visuals.Problem is { } problem) ImGui.TextColored(Theme.Warning, problem);
@@ -266,7 +266,7 @@ public sealed partial class MainWindow
                 Theme.MutedWrapped(VisualSet.Describe(choice));
             }
             if (save.Pregnancy.Enabled && save.Pregnancy.CanCarry)
-                Theme.MutedWrapped("A trimester's visual goes on over your tier's while you're in that trimester, in place of the pregnancy belly from the Pregnancy settings, and comes off at the birth.");
+                Theme.MutedWrapped("A trimester's visual replaces the pregnancy belly for that trimester.");
 
             ImGuiHelpers.ScaledDummy(2f);
             var names = slots.Select(slot => slot.Label).ToArray();
@@ -280,7 +280,7 @@ public sealed partial class MainWindow
                 case 0:
                     if (editing.Store.ContainsKey(editing.Key) && ImGui.Button($"Clear everything chosen for {editing.Label}"))
                         SetVisual(editing, null);
-                    Theme.MutedWrapped("Each visual can be one Glamourer design and any number of Penumbra mods, all on together.");
+                    Theme.MutedWrapped("One Glamourer design plus any number of Penumbra mods.");
                     break;
                 case 1:
                     DrawDesignPicker(editing, ref visualFilter);
@@ -439,7 +439,7 @@ public sealed partial class MainWindow
                 settings.ClimaxEffect = (ClimaxEffect)effect;
                 settings.Save();
             }
-            Theme.MutedWrapped("Slappy & Grabby plays your climax on your body and shows creampies, Corruption decides whether a partner's climax was inside you, and a Slappy link counts as a scene. Cummy layers you where a partner's climax lands, with licking clean, Full Body and its own creampies. Both runs them together: Slappy & Grabby plays your climax and its links still count, while Cummy layers you and decides creampies, with Corruption deciding only while Cummy can't. One you don't choose isn't asked for anything, even when it's installed.");
+            Theme.MutedWrapped("Slappy & Grabby plays your climax, and its links count as scenes. Cummy layers you and handles creampies. Both runs them together.");
             if (settings.ClimaxEffect != ClimaxEffect.Slappy)
                 ImGui.TextColored(cummy.CanLayerSelf ? Theme.Good : Theme.Warning, $"Cummy: {cummy.Status}");
             if (settings.ClimaxEffect == ClimaxEffect.Cummy) return;
@@ -453,7 +453,7 @@ public sealed partial class MainWindow
                 settings.StartSlappyLinks = links;
                 settings.Save();
             }
-            Theme.MutedWrapped("While you're inside a scene partner, Corruption asks Slappy for a link at that hole, once per scene, and ends it with the scene or the safeword. They need to be a Slappy pair of yours, and Slappy asks them by its own permissions. A link also tells their Corruption which hole your climax was in.");
+            Theme.MutedWrapped("Asks Slappy for a link while you're inside a partner, once per scene. They must be a Slappy pair of yours.");
             if (slappy.LastRefusal is { } refusal) ImGui.TextColored(Theme.Warning, $"Slappy's last answer: {refusal}");
 
             ImGuiHelpers.ScaledDummy(2f);
@@ -463,7 +463,7 @@ public sealed partial class MainWindow
                 settings.CountSlappyLinks = linkScenes;
                 settings.Save();
             }
-            Theme.MutedWrapped("A running Slappy link with another player is a scene for you, with any emote and whether or not they have Corruption. When they come inside you and Slappy shows you filled, that's read as their climax; a second load isn't seen until you push out or clean up. They earn nothing unless they run Corruption too.");
+            Theme.MutedWrapped("A Slappy link with anyone counts as a scene for you, and being filled is read as their climax.");
 
             ImGuiHelpers.ScaledDummy(2f);
             ImGui.TextUnformatted("Take creampies in");
@@ -480,7 +480,7 @@ public sealed partial class MainWindow
                 settings.TakeAssCreampies = ass;
                 settings.Save();
             }
-            Theme.MutedWrapped("Turn a hole off to refuse it: no creampie XP, and no chance of conceiving from it.");
+            Theme.MutedWrapped("A hole turned off gives no creampie XP and can't conceive.");
 
             ImGuiHelpers.ScaledDummy(2f);
             var choose = settings.ChooseClimaxLanding;
@@ -489,7 +489,7 @@ public sealed partial class MainWindow
                 settings.ChooseClimaxLanding = choose;
                 settings.Save();
             }
-            Theme.MutedWrapped("After you climax with a partner you could be inside, pick a hole within 10 seconds. Their own settings still decide whether it takes. Without a pick it lands where your bodies are.");
+            Theme.MutedWrapped("After a climax, pick a hole within 10 seconds. With no pick it lands where your bodies are.");
             DrawAnatomyChoice(engine);
         });
     }
@@ -502,7 +502,7 @@ public sealed partial class MainWindow
         ImGui.SameLine();
         var anatomy = (int)engine.Save.Anatomy;
         if (Theme.Choice("anatomy", AnatomyNames, ref anatomy)) engine.SetAnatomy((Anatomy)anatomy);
-        Theme.MutedWrapped("When you climax, partners' clients aim from here: your penis tip or your vagina. Both shoots from the penis. Not set guesses from your skeleton's bones, which may carry both even when your body shows one.");
+        Theme.MutedWrapped("Where your climax comes from. Not set guesses from your bones.");
     }
 
     /// Cummy's own settings, only while it's chosen.
@@ -518,21 +518,21 @@ public sealed partial class MainWindow
                 settings.LayerOnPartnerClimax = layer;
                 settings.Save();
             }
-            Theme.MutedWrapped("Your own Cummy layers you where your scene partner picks when their climax counts, or where their body is if they don't. No pairing is needed, and the parts you block in Cummy are still skipped.");
+            Theme.MutedWrapped("Cummy layers you where your partner's climax lands. Parts you block are skipped.");
             var choose = settings.ChooseClimaxLanding;
             if (ImGui.Checkbox("Choose where your climax lands", ref choose))
             {
                 settings.ChooseClimaxLanding = choose;
                 settings.Save();
             }
-            Theme.MutedWrapped("After you climax, pick a place on your partner, or inside them, within 10 seconds. Their own Cummy lands it, so their blocks still apply. Without a pick, or with a partner on an older version, it lands where your bodies are.");
+            Theme.MutedWrapped("After a climax, pick where it lands within 10 seconds. Their blocks still apply.");
             var self = settings.LayerSelfWhenAlone;
             if (ImGui.Checkbox("Layer yourself when you climax alone", ref self))
             {
                 settings.LayerSelfWhenAlone = self;
                 settings.Save();
             }
-            Theme.MutedWrapped("In a solo scene, your climax lands on you: the groin with a vagina, otherwise the part nearest your genitals, usually a hand.");
+            Theme.MutedWrapped("In a solo scene, your climax lands on you.");
             if (!cummy.CanLayerSelf) ImGui.TextColored(Theme.Warning, cummy.Status);
             DrawAnatomyChoice(engine);
         });
@@ -546,7 +546,7 @@ public sealed partial class MainWindow
             Theme.Heading(FontAwesomeIcon.Heartbeat, "Toys");
             var enabled = settings.ToysEnabled;
             if (ImGui.Checkbox("Vibrate toys during scenes", ref enabled)) bridges.SetToysEnabled(enabled);
-            Theme.MutedWrapped("Through Intiface Central. During a scene, each toy follows your arousal, your movement with a partner, or both, and a climax takes over for 3 seconds. The safeword stops them at once.");
+            Theme.MutedWrapped("Through Intiface Central. Toys follow your arousal or movement in a scene, and the safeword stops them.");
 
             var address = settings.IntifaceAddress;
             ImGui.SetNextItemWidth(220 * Scale);
@@ -668,7 +668,7 @@ public sealed partial class MainWindow
             Theme.Heading(FontAwesomeIcon.Smile, "Moodles");
             var enabled = settings.MoodlesEnabled;
             if (ImGui.Checkbox("Show statuses on my character", ref enabled)) bridges.SetMoodlesEnabled(enabled);
-            Theme.MutedWrapped("Aroused, Marked, Watched, Bonded, Refractory and Fading, and with pregnancy on: Fertile, Pregnant, Craving, Unsatisfied and Recovering, while they apply. Synced players with Moodles see them, and Pregnant names the father. Your other Moodles are never touched.");
+            Theme.MutedWrapped("Shows statuses such as Aroused, Bonded and Pregnant to synced players with Moodles. Your other Moodles aren't touched.");
             if (!settings.MoodlesEnabled) return;
             if (!moodles.IsAvailable) ImGui.TextColored(Theme.Warning, "Moodles isn't available.");
             else if (moodles.Problem is { } problem) ImGui.TextColored(Theme.Warning, problem);

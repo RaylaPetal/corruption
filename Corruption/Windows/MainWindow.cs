@@ -175,6 +175,7 @@ public sealed partial class MainWindow : Window
     public override void OnClose()
     {
         HelpLinks.DropRequest();
+        bridges.BellyTest = false;
         // The tour is about this window: closing it ends the tour.
         TourService.Current?.End();
     }

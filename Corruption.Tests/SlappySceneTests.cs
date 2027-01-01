@@ -38,6 +38,17 @@ public class SlappySceneTests
     }
 
     [Fact]
+    public void ALinkedPartnerWithoutCorruptionCanBeClimaxedWith()
+    {
+        var r = Linked(Onto(Carol));
+        r.Save.Setup!.AutoClimax = false;
+        r.Run(11);
+        r.Save.Arousal = 100;
+        Assert.Null(r.Engine.TryManualClimax(r.Now));
+        Assert.True(r.Save.Arousal < 100);
+    }
+
+    [Fact]
     public void EitherDirectionAndAnySpotCounts()
     {
         var r = Linked(new SlappyLink(Carol, true, 2));

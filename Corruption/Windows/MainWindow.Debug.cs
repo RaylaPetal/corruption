@@ -388,6 +388,7 @@ public sealed partial class MainWindow
         scene.DebugTag = tag;
         DrawSimulatedSignal(engine);
         DrawSimulatedLanding(engine);
+        DrawSimulatedInterest(engine);
 
         if (ImGui.Button("Arousal +10")) engine.Save.Arousal = Math.Min(99, engine.Save.Arousal + 10);
         ImGui.SameLine();

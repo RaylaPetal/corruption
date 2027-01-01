@@ -63,6 +63,7 @@ public sealed partial class MainWindow
                 ImGui.AlignTextToFramePadding();
                 Theme.MutedText(distance);
                 DrawNearbyPersona(engine, nearby.Player);
+                DrawNearbyInterest(engine, nearby.Player);
                 if (PartnerBook.Of(engine.Save, nearby.Player.Key) is { Scenes: > 0 } history)
                     Theme.MutedText(History(history));
                 DrawLickClean(engine, nearby.Player);

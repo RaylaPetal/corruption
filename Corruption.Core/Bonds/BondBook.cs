@@ -16,7 +16,7 @@ public sealed class BondEntry
 public sealed class BondBook
 {
     /// Bonds and requests together.
-    public const int MaxBonds = 3;
+    public const int MaxBonds = 5;
 
     private readonly CharacterSave save;
     private readonly HashSet<string> wantsToBond = new(StringComparer.OrdinalIgnoreCase);

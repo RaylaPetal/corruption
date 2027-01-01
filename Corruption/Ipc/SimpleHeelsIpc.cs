@@ -50,6 +50,8 @@ public sealed class SimpleHeelsIpc : IDisposable
         PublishMilk(null);
         PublishBump(null);
         PublishRub(null);
+        PublishInterest(null);
+        PublishPing(null);
     }
 
     private void OnPluginsChanged(IActivePluginsChangedEventArgs args) => Refresh();
@@ -132,6 +134,28 @@ public sealed class SimpleHeelsIpc : IDisposable
     {
         if (!IsAvailable) return null;
         try { return RubTag.Parse(getTag.InvokeFunc(objectIndex, RubTag.Key)); }
+        catch { return null; }
+    }
+
+    /// Writes the local player's interest tag (role and status tags), or removes it when null.
+    public bool PublishInterest(string? value) => Write(InterestTag.Key, value);
+
+    /// Another player's interest tag, or null when their client has none.
+    public InterestTag? ReadInterest(int objectIndex)
+    {
+        if (!IsAvailable) return null;
+        try { return InterestTag.Parse(getTag.InvokeFunc(objectIndex, InterestTag.Key)); }
+        catch { return null; }
+    }
+
+    /// Writes that the local player has pinged someone, or removes it when null.
+    public bool PublishPing(string? value) => Write(PingTag.Key, value);
+
+    /// Another player's ping, or null when there's none.
+    public PingTag? ReadPing(int objectIndex)
+    {
+        if (!IsAvailable) return null;
+        try { return PingTag.Parse(getTag.InvokeFunc(objectIndex, PingTag.Key)); }
         catch { return null; }
     }
 

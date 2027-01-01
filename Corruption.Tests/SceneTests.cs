@@ -127,6 +127,20 @@ public class FakeHost : IEngineHost
 
     public List<string?> BumpTags { get; } = [];
     public List<string?> RubTags { get; } = [];
+    public List<string?> InterestTags { get; } = [];
+    public List<string?> PingTags { get; } = [];
+
+    public bool PublishInterestTag(string? value)
+    {
+        if (TagsWork) InterestTags.Add(value);
+        return TagsWork;
+    }
+
+    public bool PublishPingTag(string? value)
+    {
+        if (TagsWork) PingTags.Add(value);
+        return TagsWork;
+    }
 
     public bool PublishBumpTag(string? value)
     {
@@ -358,6 +372,8 @@ public sealed class EngineRig
     public MilkTag? BobMilk;
     public BumpTag? BobBump;
     public RubTag? BobRub;
+    public InterestTag? BobInterest = InterestTag.Empty;
+    public PingTag? BobPing;
 
     /// Bob's client has the picker and lets each climax land by itself, unless a test says otherwise.
     public bool BobPicks = true;
@@ -407,7 +423,7 @@ public sealed class EngineRig
             var position = new Vector3((Now - T0).Minutes % 2, 0, 0);
             Engine.ClimaxEffect = Effect ?? (SlappyHeart is null ? ClimaxEffect.Cummy : ClimaxEffect.Slappy);
             Engine.Sample(Now, new SceneSample(Playing ? Act : null, Playing ? Act.Pose : null, position,
-                (BobVisible ? [new VisiblePlayer(Bob, Distance, BobSeenPose, BobTag, BobExtra, BobBody, BobTitle, BobPersona, BobSignal, BobLanding, BobBonds, Kin: BobKin, Milk: BobMilk, Bump: BobBump, Rub: BobRub)] : new List<VisiblePlayer>()).Concat(Others).ToList(), Watchers, LayersWorn, SelfKey, null, Stages, Blocked, PartSizes, Creampies, Exclusion, Contact, SlappyHeart, Links, Performer));
+                (BobVisible ? [new VisiblePlayer(Bob, Distance, BobSeenPose, BobTag, BobExtra, BobBody, BobTitle, BobPersona, BobSignal, BobLanding, BobBonds, Kin: BobKin, Milk: BobMilk, Bump: BobBump, Rub: BobRub, Interest: BobInterest, Ping: BobPing)] : new List<VisiblePlayer>()).Concat(Others).ToList(), Watchers, LayersWorn, SelfKey, null, Stages, Blocked, PartSizes, Creampies, Exclusion, Contact, SlappyHeart, Links, Performer));
             Now = Now.AddSeconds(1);
         }
     }

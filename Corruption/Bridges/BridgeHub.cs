@@ -31,8 +31,15 @@ public sealed class BridgeHub : IDisposable
     /// From the Debug page: a belly this big whatever the pregnancy says. Null follows the pregnancy.
     public float? BellyOverride { get; set; }
 
+    /// From Settings > Pregnancy: a full-term belly at the chosen size, to try it on this body. Only drawn here: other
+    /// clients keep being told the real one.
+    public bool BellyTest { get; set; }
+
     /// The belly being drawn on the local character, 0 for none.
     public float BellyAmount { get; private set; }
+
+    /// The belly the pregnancy itself asks for, which is what other clients are told while a test is drawn.
+    private float realBelly;
 
     /// The most other players' bellies drawn at once, nearest first.
     private const int MaxOtherBellies = 24;
@@ -234,7 +241,9 @@ public sealed class BridgeHub : IDisposable
     private void UpdateBelly(DateTime now, CharacterSave save)
     {
         Belly.ClothesShare = Math.Clamp(settings.BellyClothes, 0f, 1f);
-        var amount = BellyOverride ?? (float)(BellyGrowth.Wanted(save, now, settings.GrowBelly, settings.RemoveVisualWhilePaused) * Math.Clamp(settings.BellySize, 0.5f, 3f));
+        var size = Math.Clamp(settings.BellySize, 0.5f, 3f);
+        realBelly = Math.Max(0, (float)(BellyGrowth.Wanted(save, now, settings.GrowBelly, settings.RemoveVisualWhilePaused) * size));
+        var amount = BellyOverride ?? (BellyTest && settings.GrowBelly ? size : realBelly);
         // Hidden shows nothing of Corruption to anyone, so nobody is told about the belly either.
         SetBellies(Math.Max(0, amount));
     }
@@ -273,7 +282,7 @@ public sealed class BridgeHub : IDisposable
     }
 
     /// The belly to tell other clients about: what's drawn on the local character, unless they're hidden.
-    public BellyTag? OwnBellyTag(CharacterSave save) => save.Hidden ? null : BellyTag.Of(BellyAmount);
+    public BellyTag? OwnBellyTag(CharacterSave save) => save.Hidden ? null : BellyTag.Of(BellyTest && BellyOverride is null ? Math.Min(realBelly, BellyAmount) : BellyAmount);
 
     /// The safeword, hiding, or turning toys off: every device stops now, without waiting for a tick.
     public void StopToysNow()
@@ -317,6 +326,7 @@ public sealed class BridgeHub : IDisposable
         Moodles.RemoveAll();
         Visuals.RemoveApplied();
         BellyOverride = null;
+        BellyTest = false;
         NewbornOverride = null;
         labourSeen = false;
         bornAt = null;
