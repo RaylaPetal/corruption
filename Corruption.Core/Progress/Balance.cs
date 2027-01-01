@@ -117,6 +117,9 @@ public sealed class Balance
     public double SceneEndSeconds { get; set; } = 30;
     public double PartnerClimaxRecencySeconds { get; set; } = 30;
     public double PartnerClimaxLimitSeconds { get; set; } = 60;
+
+    /// Slappy reporting the same two players again within this long is the same climax.
+    public double SlappyCameRepeatSeconds { get; set; } = 15;
     public double SaveIntervalSeconds { get; set; } = 60;
 
     /// Eorzean days added before working out the moon's phase, to line it up with the game's moon.

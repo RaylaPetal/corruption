@@ -10,7 +10,7 @@ namespace Corruption.Ipc;
 /// Written from the gates' names and shapes; nothing is copied from Slappy. While Slappy isn't loaded, or a gate has
 /// another shape, every call returns its safe value instead of throwing. Slappy answers other threads than the
 /// framework's with those same safe values, so call from the framework thread.
-public sealed class SlappyIpc
+public sealed class SlappyIpc : IDisposable
 {
     /// What <see cref="HeartState"/> says the heart can do now.
     public const int CanClimax = 1;
@@ -38,6 +38,8 @@ public sealed class SlappyIpc
     private readonly ICallGateSubscriber<int, int, bool, bool, string> liveStart;
     private readonly ICallGateSubscriber<int, int, bool, bool> liveEnd;
     private readonly ICallGateSubscriber<List<(int, int, int, bool)>> livePairs;
+    private readonly ICallGateSubscriber<int, int, int, object> liveCame;
+    private Action<int, int, int>? onCame;
 
     public SlappyIpc(IDalamudPluginInterface pi)
     {
@@ -49,6 +51,7 @@ public sealed class SlappyIpc
         liveStart = pi.GetIpcSubscriber<int, int, bool, bool, string>(Prefix + "Dps.Live.Start");
         liveEnd = pi.GetIpcSubscriber<int, int, bool, bool>(Prefix + "Dps.Live.End");
         livePairs = pi.GetIpcSubscriber<List<(int, int, int, bool)>>(Prefix + "Dps.Live.Pairs");
+        liveCame = pi.GetIpcSubscriber<int, int, int, object>(Prefix + "Dps.Live.Came");
     }
 
     private static T Call<T>(Func<T> call, T unavailable)
@@ -56,6 +59,23 @@ public sealed class SlappyIpc
         try { return call(); }
         catch (IpcNotReadyError) { return unavailable; }
         catch (IpcTypeMismatchError) { return unavailable; }
+    }
+
+    /// From Slappy 0.2.83: hears each time somebody comes inside, as who came, in whom and at which spot, by object
+    /// table index. An older Slappy never says anything, and listening to it does no harm. One listener; it is let go
+    /// in <see cref="Dispose"/>. Slappy may call from any thread.
+    public void ListenForCame(Action<int, int, int> heard)
+    {
+        if (onCame is not null) return;
+        onCame = heard;
+        liveCame.Subscribe(onCame);
+    }
+
+    public void Dispose()
+    {
+        if (onCame is null) return;
+        liveCame.Unsubscribe(onCame);
+        onCame = null;
     }
 
     /// Slappy's plugin API version, or 0 while it isn't loaded.

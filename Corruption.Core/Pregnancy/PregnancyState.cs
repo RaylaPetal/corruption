@@ -179,6 +179,12 @@ public sealed class PregnancyState
     public int LabourCompanion { get; set; }
     public bool LabourPushedOut { get; set; }
 
-    /// The chosen look per trimester, keyed First, Second and Third.
+    /// The whole-pregnancy belly, keyed Belly. Older saves may also hold a look per trimester, which is no longer applied.
     public Dictionary<string, TierVisual> Visuals { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// The Customize+ profile chosen per trimester, keyed First, Second and Third.
+    public Dictionary<string, BellyProfile> BellyProfiles { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// The Customize+ profile Corruption switched on and still has to switch off, by its id. Null for none.
+    public string? AppliedBellyProfile { get; set; }
 }

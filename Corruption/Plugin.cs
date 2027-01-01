@@ -107,7 +107,7 @@ public sealed class Plugin : IDalamudPlugin
         mainWindow.OpenWelcome = welcome.Show;
         changelog = new ChangelogWindow(settings, slappy);
         windows.AddWindow(changelog);
-        mainWindow.OpenChangelog = changelog.ShowAll;
+        mainWindow.OpenChangelog = changelog.ShowLatest;
         windows.AddWindow(new HudWindow(settings, scene, balance, mainWindow));
         windows.AddWindow(new ClimaxPickerWindow(scene, cummy));
         windows.AddWindow(new InterestPopup(settings, scene));
@@ -140,6 +140,7 @@ public sealed class Plugin : IDalamudPlugin
         plateRenderer.Dispose();
         tour.Dispose();
         cummy.Dispose();
+        slappy.Dispose();
         heels.Dispose();
         penumbra.Dispose();
     }
@@ -337,7 +338,7 @@ public sealed class Plugin : IDalamudPlugin
                 tour.Start();
                 break;
             case "changelog":
-                changelog.ShowAll();
+                changelog.ShowLatest();
                 break;
             default:
                 Notifier.Error($"Unknown command '{verb}'. Try: {Usage}");

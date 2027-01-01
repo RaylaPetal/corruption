@@ -96,6 +96,9 @@ public readonly record struct SlappyLink(PeerRecord Other, bool IntoMe, int Spot
     public string? Hole => SlappyRules.HoleOf(Spot);
 }
 
+/// Slappy's report that one player came inside another, at one of its spots. One of the two is the local character.
+public readonly record struct SlappyCame(PeerRecord Giver, PeerRecord Receiver, int Spot);
+
 public sealed partial class SceneEngine
 {
     /// "Count Slappy links as scenes", from Settings.
@@ -106,6 +109,19 @@ public sealed partial class SceneEngine
 
     /// Seconds in a row with someone linked inside this character and Slappy reporting them not filled.
     private int emptyLinkedSamples;
+
+    /// Slappy reports each climax inside (0.2.83 and later), so being filled isn't read as one.
+    private bool slappyCameEvents;
+
+    /// Slappy's reports from the last sample.
+    private IReadOnlyList<SlappyCame> slappyCames = [];
+
+    /// When a report of each player coming inside this character was last counted, and of this character inside them.
+    private readonly Dictionary<string, DateTime> lastCameTaken = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, DateTime> lastCameGiven = new(StringComparer.OrdinalIgnoreCase);
+
+    /// When this character last came inside each hole of each partner, for "still full" and "both holes".
+    private readonly Dictionary<(string Partner, string Hole), DateTime> givenHoles = [];
 
     /// The partner a link makes a scene with, or null. Whatever stops any scene stops this one too.
     private PeerRecord? LinkScenePartner(SceneFailure failure)
@@ -132,14 +148,21 @@ public sealed partial class SceneEngine
         return holes.Count == 1 ? holes[0] : null;
     }
 
-    /// Slappy never says a climax happened, only that this character is filled. Turning from not filled to filled
-    /// while a partner is linked inside is their climax there, whether they fired it in Corruption, in Slappy, or
-    /// don't have Corruption at all. A second load while still filled changes nothing, so it isn't seen.
+    /// Before 0.2.83 Slappy never says a climax happened, only that this character is filled. Turning from not filled
+    /// to filled while a partner is linked inside is their climax there, whether they fired it in Corruption, in
+    /// Slappy, or don't have Corruption at all. A second load while still filled changes nothing, so it isn't seen.
+    /// From 0.2.83 Slappy reports each one, and only those reports count.
     private void NoteSlappyClimax(DateTime now)
     {
         if (slappyHeart is not { } heart || !CountSlappyLinks)
         {
             emptyLinkedSamples = 0;
+            return;
+        }
+        if (slappyCameEvents)
+        {
+            emptyLinkedSamples = 0;
+            NoteSlappyCames(now);
             return;
         }
         var inside = slappyLinks.Where(l => l.IntoMe && l.Hole is not null && !host.IsExcluded(l.Other)).ToList();
@@ -157,6 +180,88 @@ public sealed partial class SceneEngine
         emptyLinkedSamples = 0;
         if (!seenEmpty || WhoFilled(inside) is not var (giver, hole)) return;
         CreditPartnerClimax(now, giver, hole);
+    }
+
+    private bool IsSelf(PeerRecord player) => string.Equals(player.Key, selfKey, StringComparison.OrdinalIgnoreCase);
+
+    /// The player is this character's scene partner now, as a credited climax needs.
+    private bool IsScenePartnerNow(DateTime now, PeerRecord player)
+        => string.Equals(lastTickPartner, player.Key, StringComparison.OrdinalIgnoreCase)
+           && (now - lastTickUtc).TotalSeconds <= balance.PartnerClimaxRecencySeconds;
+
+    private static bool Within(Dictionary<string, DateTime> times, string key, DateTime now, double seconds)
+        => times.TryGetValue(key, out var last) && (now - last).TotalSeconds < seconds;
+
+    /// Each report from Slappy that somebody came inside: a partner in this character, or this character in a partner.
+    /// One between two other players is nobody's business here.
+    private void NoteSlappyCames(DateTime now)
+    {
+        if (save.Paused || save.Setup is null || Exclusion != Exclusion.None) return;
+        foreach (var came in slappyCames)
+        {
+            var taken = IsSelf(came.Receiver);
+            if (taken == IsSelf(came.Giver)) continue;
+            var other = taken ? came.Giver : came.Receiver;
+            if (host.IsExcluded(other)) continue;
+            if (taken) CameInMe(now, other, came.Spot);
+            else CameInThem(now, other, came.Spot);
+        }
+    }
+
+    /// A partner came in this character. In a hole it is a climax inside, and a creampie again when it is too soon for
+    /// the climax itself to be credited again. In the mouth it is the climax alone.
+    private void CameInMe(DateTime now, PeerRecord giver, int spot)
+    {
+        var hole = SlappyRules.HoleOf(spot);
+        if (hole is null && spot != SlappyRules.SpotOral) return;
+        if (!IsScenePartnerNow(now, giver)) return;
+        if (!Within(lastClimaxCredit, giver.Key, now, balance.PartnerClimaxLimitSeconds))
+        {
+            if (hole is not null) lastCameTaken[giver.Key] = now;
+            CreditPartnerClimax(now, giver, hole, landsNothing: hole is null);
+            return;
+        }
+        // The same climax, seen a second time: in the partner's tag first, or reported twice.
+        if (hole is null || Within(lastClimaxCredit, giver.Key, now, balance.SlappyCameRepeatSeconds)
+            || Within(lastCameTaken, giver.Key, now, balance.SlappyCameRepeatSeconds)) return;
+        lastCameTaken[giver.Key] = now;
+        LandFromSlappy(now, giver, hole);
+    }
+
+    /// This character came inside their scene partner: a creampie given. It pays a share of what the partner gets for
+    /// taking it, and no climax of this character's own is fired by it.
+    private void CameInThem(DateTime now, PeerRecord receiver, int spot)
+    {
+        if (SlappyRules.HoleOf(spot) is not { } hole || !IsScenePartnerNow(now, receiver)) return;
+        if (Within(lastCameGiven, receiver.Key, now, balance.SlappyCameRepeatSeconds)) return;
+        lastCameGiven[receiver.Key] = now;
+
+        var key = receiver.Key.ToLowerInvariant();
+        var other = hole == CreampieAim.Pussy ? CreampieAim.Ass : CreampieAim.Pussy;
+        var stillFull = givenHoles.TryGetValue((key, hole), out var before) && now - before <= CreampieRules.StillFullFor;
+        var bothWays = givenHoles.TryGetValue((key, other), out var there) && now - there <= CreampieRules.BothWaysWithin;
+        givenHoles[(key, hole)] = now;
+
+        var mods = ModifierBook.For(save);
+        var draught = ItemBook.IsActive(save, ItemIds.StudsDraught, now) ? 2 : 1;
+        // Double Dose: this one is two, for the count, the goals and the pay.
+        var doses = ItemBook.TrySpendUse(save, ItemIds.DoubleDose) ? 2 : 1;
+        GiveXp(CreampieRules.Xp * CreampieRules.GivenShare * mods.CreampieGivenXp * draught * doses);
+        goals.Record(GoalKind.CreampiesGiven, doses);
+        if (ItemBook.IsActive(save, ItemIds.RutTonic, now)) save.Arousal = Math.Min(100, save.Arousal + CreampieRules.RutArousal);
+        save.CreampieGivenPartners.Add(BondHashes.Of(receiver.Key));
+        if (bothWays) save.GivenBothWays++;
+        if (stillFull)
+        {
+            save.GivenRefreshes++;
+            if (mods.GivenRefreshArousal > 0) save.Arousal = Math.Min(100, save.Arousal + mods.GivenRefreshArousal);
+        }
+        // Second Wind: ready again at once, and only spent when there was something to end.
+        if (Arousal.InRefractory(save, now) && ItemBook.IsActive(save, ItemIds.SecondWind, DateTime.MaxValue)
+            && ItemBook.TrySpendUse(save, ItemIds.SecondWind))
+            save.RefractoryUntilUtc = now;
+        host.Notify(hole == CreampieAim.Pussy ? $"You came inside {receiver.Name}'s pussy." : $"You came inside {receiver.Name}'s ass.");
+        dirty = true;
     }
 
     /// One link inside: that player and hole. Several: whichever of them the bones read inside a hole they're linked

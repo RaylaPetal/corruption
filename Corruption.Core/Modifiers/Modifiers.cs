@@ -78,6 +78,12 @@ public sealed record Modifiers
     /// Arousal gained when a creampie is refreshed while still dripping.
     public double RefreshArousal { get; init; }
 
+    /// A creampie this character gives pays them this much more XP.
+    public double CreampieGivenXp { get; init; } = 1;
+
+    /// Arousal gained when coming inside a partner who is still full from the last time.
+    public double GivenRefreshArousal { get; init; }
+
     /// How much each watcher counts.
     public double WatcherCount { get; init; } = 1;
 
@@ -188,6 +194,8 @@ public sealed record Modifiers
             CreampieXp = Product(m => m.CreampieXp),
             HoleStages = Highest(m => m.HoleStages),
             RefreshArousal = Sum(m => m.RefreshArousal),
+            CreampieGivenXp = Product(m => m.CreampieGivenXp),
+            GivenRefreshArousal = Sum(m => m.GivenRefreshArousal),
             WatcherCount = Product(m => m.WatcherCount),
             StreakEndsOnMiss = all.Any(m => m.StreakEndsOnMiss),
             FatigueGraceMinutes = Sum(m => m.FatigueGraceMinutes),

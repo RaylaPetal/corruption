@@ -9,7 +9,7 @@ using Dalamud.Interface.Windowing;
 
 namespace Corruption.Windows;
 
-/// What's new: opens by itself once after an update with the releases not seen yet, and on request with all of them.
+/// What's new: the newest release's notes, opened by itself once after an update, and on request.
 /// Closing it marks everything seen.
 public sealed class ChangelogWindow : Window
 {
@@ -28,10 +28,10 @@ public sealed class ChangelogWindow : Window
         IsOpen = showing.Count > 0;
     }
 
-    /// Every release's notes, for /corr changelog and the main window's button.
-    public void ShowAll()
+    /// The newest release's notes, for /corr changelog and the main window's button.
+    public void ShowLatest()
     {
-        showing = Changelog.Entries;
+        showing = [Changelog.Entries[0]];
         IsOpen = true;
     }
 

@@ -84,6 +84,10 @@ public sealed class Settings : IPluginConfiguration
     /// A running Slappy link with another player counts as a scene, with any emote and whether or not they have Corruption.
     public bool CountSlappyLinks { get; set; } = true;
 
+    /// Corruption's climax presses Slappy's plain Cum button and never its heart climax, which has a wait after it
+    /// that also holds back Slappy's own cum command.
+    public bool SlappyPlainCum { get; set; }
+
     /// A confirmed pregnancy draws a belly that grows a little every day, and how big it is at full term (1 is normal).
     public bool GrowBelly { get; set; } = true;
     public float BellySize { get; set; } = 1f;

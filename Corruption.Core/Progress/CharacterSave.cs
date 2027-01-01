@@ -111,6 +111,13 @@ public sealed class CharacterSave
     /// Hashes of the partners who've creampied this character, for Well Bred. Hashes, so no names are kept.
     public HashSet<string> CreampiePartners { get; set; } = [];
 
+    /// Partners this character has come inside, as hashes, for Sower.
+    public HashSet<string> CreampieGivenPartners { get; set; } = [];
+
+    /// Times this character came inside both holes of one partner in one scene, and inside one who was still full.
+    public int GivenBothWays { get; set; }
+    public int GivenRefreshes { get; set; }
+
     /// Times Cummy showed every unblocked part layered, and the face at its top stage. For Head to Toe and Glazed.
     public int HeadToToe { get; set; }
     public int Glazed { get; set; }
@@ -207,6 +214,9 @@ public sealed class CharacterSave
         FullService = 0;
         CreampieRefreshes = 0;
         CreampiePartners.Clear();
+        CreampieGivenPartners.Clear();
+        GivenBothWays = 0;
+        GivenRefreshes = 0;
         LastFullMoonCycle = long.MinValue;
         Goals = new GoalSave();
         SeenPartners.Clear();

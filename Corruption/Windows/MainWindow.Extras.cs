@@ -266,7 +266,7 @@ public sealed partial class MainWindow
                 Theme.MutedWrapped(VisualSet.Describe(choice));
             }
             if (save.Pregnancy.Enabled && save.Pregnancy.CanCarry)
-                Theme.MutedWrapped("A trimester's visual replaces the pregnancy belly for that trimester.");
+                Theme.MutedWrapped("The pregnancy's look is in Settings > Pregnancy: the pregnancy belly, with a Customize+ profile for each trimester as one of its options.");
 
             ImGuiHelpers.ScaledDummy(2f);
             var names = slots.Select(slot => slot.Label).ToArray();
@@ -292,16 +292,13 @@ public sealed partial class MainWindow
         });
     }
 
-    /// Somewhere a visual can be chosen: a tier, or a trimester.
+    /// Somewhere a visual can be chosen: a tier, or the pregnancy belly.
     private sealed record VisualSlot(Dictionary<string, TierVisual> Store, string Key, string Label, Vector4 Color);
 
     private static List<VisualSlot> VisualSlots(CharacterSave save)
     {
-        var slots = VisualTiers.Select(t => new VisualSlot(save.TierVisuals, t.ToString(), t.ToString(), Theme.TierColor(t))).ToList();
-        if (save.Pregnancy.Enabled && save.Pregnancy.CanCarry)
-            foreach (var trimester in PregnancyVisualPlan.Keys)
-                slots.Add(new VisualSlot(save.Pregnancy.Visuals, trimester, $"{trimester} trimester", Theme.Pink));
-        return slots;
+
+        return VisualTiers.Select(t => new VisualSlot(save.TierVisuals, t.ToString(), t.ToString(), Theme.TierColor(t))).ToList();
     }
 
     private void SetVisual(VisualSlot slot, TierVisual? visual)
@@ -464,6 +461,17 @@ public sealed partial class MainWindow
                 settings.Save();
             }
             Theme.MutedWrapped("A Slappy link with anyone counts as a scene for you, and being filled is read as their climax.");
+
+            ImGuiHelpers.ScaledDummy(2f);
+            var plainCum = settings.SlappyPlainCum;
+            if (ImGui.Checkbox("Play my climax as a plain cum shot", ref plainCum))
+            {
+                settings.SlappyPlainCum = plainCum;
+                settings.Save();
+            }
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("Corruption presses Slappy's Cum button and never its heart climax.\nThe heart climax has a wait after it that also blocks Slappy's own cum command, which gets in the way of macros.\nDuring a link, Slappy may not show your partner filled by a plain cum shot.");
+            Theme.MutedWrapped("For macros that chain several Slappy cum shots. Off: the heart's climax, as before.");
 
             ImGuiHelpers.ScaledDummy(2f);
             ImGui.TextUnformatted("Take creampies in");

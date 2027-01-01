@@ -42,6 +42,10 @@ public static class ItemIds
     public const string DoNotDisturb = "do_not_disturb";
     public const string VanityMirror = "vanity_mirror";
     public const string AfterglowCandle = "afterglow_candle";
+    public const string StudsDraught = "studs_draught";
+    public const string SecondWind = "second_wind";
+    public const string DoubleDose = "double_dose";
+    public const string RutTonic = "rut_tonic";
 }
 
 public static class ItemCatalog
@@ -77,6 +81,10 @@ public static class ItemCatalog
         new(ItemIds.AfterglowWine, "Afterglow Wine", 65, ItemKind.Timed, ItemRole.Anyone, "Refractory period halved", Minutes(60)),
         new(ItemIds.HairTrigger, "Hair Trigger", 90, ItemKind.Counted, ItemRole.Anyone, "Your next /corr climax works from 40 arousal", Uses: 1),
         new(ItemIds.CumMagnet, "Cum Magnet", 75, ItemKind.Counted, ItemRole.Anyone, "A partner's climax layers two parts instead of one", Uses: 3),
+        new(ItemIds.StudsDraught, "Stud's Draught", 75, ItemKind.Timed, ItemRole.Anyone, "Creampies you give pay you ×2 XP", Minutes(60)),
+        new(ItemIds.SecondWind, "Second Wind", 90, ItemKind.Counted, ItemRole.Anyone, "Coming inside a partner ends your refractory period", Uses: 2),
+        new(ItemIds.DoubleDose, "Double Dose", 90, ItemKind.Counted, ItemRole.Anyone, "Your next creampie given counts and pays twice", Uses: 2),
+        new(ItemIds.RutTonic, "Rut Tonic", 65, ItemKind.Timed, ItemRole.Anyone, "Coming inside a partner gives you 15 arousal", Minutes(30)),
         new(ItemIds.StreakCharm, "Streak Charm", 125, ItemKind.Counted, ItemRole.Anyone, "A missed day doesn't halve your streak", Uses: 1),
         new(ItemIds.FertilityCharm, "Fertility Charm", 75, ItemKind.Timed, ItemRole.Carry, "Your conception chance ×2", TimeSpan.FromHours(24), Opposite: ItemIds.Contraceptive),
         new(ItemIds.VirilityTonic, "Virility Tonic", 75, ItemKind.Timed, ItemRole.Breed, "Partners' conception chance with you ×1.5", TimeSpan.FromHours(24)),

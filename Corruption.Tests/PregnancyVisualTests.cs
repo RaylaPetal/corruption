@@ -77,18 +77,52 @@ public class PregnancyVisualTests
         var save = new CharacterSave { Setup = new ProfileSetup(), Level = 30 };
         PregnancyBook.Enable(save.Pregnancy, true, false, 4, T0);
         KnownPregnancy.Conceive(save.Pregnancy, T0, "Bob B@W");
-        save.Pregnancy.Visuals["Second"] = new TierVisual { Kind = VisualKind.Penumbra, ModDirectory = "belly", Options = { ["Size"] = "Medium" } };
+        save.Pregnancy.Visuals[PregnancyVisualPlan.BellyKey] = new TierVisual { Kind = VisualKind.Penumbra, ModDirectory = "belly", Options = { ["Size"] = "Medium" } };
+        save.Pregnancy.BellyProfiles["Second"] = new BellyProfile("id-2", "Second bump");
+        save.Pregnancy.BellyProfiles["Third"] = new BellyProfile("id-3", "Third bump");
         save.TierVisuals["Tempted"] = new TierVisual { Name = "tempted" };
         return save;
     }
 
     [Fact]
-    public void FollowsTheTrimesterAlongsideTheTier()
+    public void TheBellyGoesAlongsideTheTier()
     {
         var save = Pregnant();
-        Assert.Null(PregnancyVisualPlan.Wanted(save, T0.AddDays(2), false, true));
-        Assert.Equal("belly", PregnancyVisualPlan.Wanted(save, T0.AddDays(7), false, true)!.ModDirectory);
+        Assert.Equal("belly", PregnancyVisualPlan.Wanted(save, T0.AddDays(7), false)!.ModDirectory);
         Assert.Equal("tempted", TierVisualPlan.Wanted(save, false)!.Name);
+    }
+
+    [Fact]
+    public void TheCustomizePlusProfileFollowsTheTrimester()
+    {
+        var save = Pregnant();
+        Assert.Null(BellyProfilePlan.Wanted(save, T0.AddDays(2), false));
+        Assert.Equal("id-2", BellyProfilePlan.Wanted(save, T0.AddDays(7), false)!.Id);
+        Assert.Equal("id-3", BellyProfilePlan.Wanted(save, T0.AddDays(12), false)!.Id);
+    }
+
+    [Fact]
+    public void NoProfileAtBirthOrWhilePausedWithRemoval()
+    {
+        var save = Pregnant();
+        save.Paused = true;
+        Assert.NotNull(BellyProfilePlan.Wanted(save, T0.AddDays(7), false));
+        Assert.Null(BellyProfilePlan.Wanted(save, T0.AddDays(7), true));
+        save.Paused = false;
+        PregnancyBook.Update(save.Pregnancy, T0.AddDays(15));
+        Assert.Null(BellyProfilePlan.Wanted(save, T0.AddDays(15), false));
+    }
+
+    [Fact]
+    public void NoProfileWhileSecret()
+    {
+        var save = new CharacterSave { Setup = new ProfileSetup(), Level = 30 };
+        PregnancyBook.Enable(save.Pregnancy, true, false, 4, T0);
+        PregnancyBook.Conceive(save.Pregnancy, T0, "Bob B@W");
+        save.Pregnancy.BellyProfiles["First"] = new BellyProfile("id-1", "First bump");
+        Assert.Null(BellyProfilePlan.Wanted(save, T0.AddHours(1), false));
+        PregnancyBook.Confirm(save.Pregnancy, T0.AddHours(1));
+        Assert.Equal("id-1", BellyProfilePlan.Wanted(save, T0.AddHours(1), false)!.Id);
     }
 
     [Fact]
@@ -96,11 +130,11 @@ public class PregnancyVisualTests
     {
         var save = Pregnant();
         PregnancyBook.Update(save.Pregnancy, T0.AddDays(15));
-        Assert.Null(PregnancyVisualPlan.Wanted(save, T0.AddDays(15), false, true));
+        Assert.Null(PregnancyVisualPlan.Wanted(save, T0.AddDays(15), false));
 
         var other = Pregnant();
         PregnancyBook.Disable(other.Pregnancy);
-        Assert.Null(PregnancyVisualPlan.Wanted(other, T0.AddDays(7), false, true));
+        Assert.Null(PregnancyVisualPlan.Wanted(other, T0.AddDays(7), false));
     }
 
     [Fact]
@@ -108,8 +142,8 @@ public class PregnancyVisualTests
     {
         var save = Pregnant();
         save.Paused = true;
-        Assert.NotNull(PregnancyVisualPlan.Wanted(save, T0.AddDays(7), false, true));
-        Assert.Null(PregnancyVisualPlan.Wanted(save, T0.AddDays(7), true, true));
+        Assert.NotNull(PregnancyVisualPlan.Wanted(save, T0.AddDays(7), false));
+        Assert.Null(PregnancyVisualPlan.Wanted(save, T0.AddDays(7), true));
     }
 }
 
@@ -132,40 +166,31 @@ public class PregnancyBellyTests
     [InlineData(1)]
     [InlineData(7)]
     [InlineData(12)]
-    public void BellyAllPregnancyWithTrimestersOff(int day)
-        => Assert.Equal("belly", PregnancyVisualPlan.Wanted(WithBelly(), T0.AddDays(day), false, false)!.ModDirectory);
+    public void BellyAllPregnancy(int day)
+        => Assert.Equal("belly", PregnancyVisualPlan.Wanted(WithBelly(), T0.AddDays(day), false)!.ModDirectory);
 
     [Fact]
-    public void TrimesterBeatsTheBellyWhenOn()
-    {
-        var save = WithBelly();
-        Assert.Equal("belly", PregnancyVisualPlan.Wanted(save, T0.AddDays(1), false, true)!.ModDirectory);
-        Assert.Equal("second", PregnancyVisualPlan.Wanted(save, T0.AddDays(7), false, true)!.ModDirectory);
-        Assert.Equal("belly", PregnancyVisualPlan.Wanted(save, T0.AddDays(12), false, true)!.ModDirectory);
-    }
-
-    [Fact]
-    public void TrimestersIgnoredWhenOffWithoutABelly()
+    public void ALookSavedForATrimesterIsNoLongerApplied()
     {
         var save = WithBelly();
         save.Pregnancy.Visuals.Remove(PregnancyVisualPlan.BellyKey);
-        Assert.Null(PregnancyVisualPlan.Wanted(save, T0.AddDays(7), false, false));
+        Assert.Null(PregnancyVisualPlan.Wanted(save, T0.AddDays(7), false));
     }
 
     [Fact]
     public void NoBellyWhileSecret()
-        => Assert.Null(PregnancyVisualPlan.Wanted(WithBelly(confirmed: false), T0.AddDays(7), false, false));
+        => Assert.Null(PregnancyVisualPlan.Wanted(WithBelly(confirmed: false), T0.AddDays(7), false));
 
     [Fact]
     public void NoBellyAfterBirthOrTurningOff()
     {
         var born = WithBelly();
         PregnancyBook.Update(born.Pregnancy, T0.AddDays(15));
-        Assert.Null(PregnancyVisualPlan.Wanted(born, T0.AddDays(15), false, false));
+        Assert.Null(PregnancyVisualPlan.Wanted(born, T0.AddDays(15), false));
 
         var off = WithBelly();
         PregnancyBook.Disable(off.Pregnancy);
-        Assert.Null(PregnancyVisualPlan.Wanted(off, T0.AddDays(7), false, false));
+        Assert.Null(PregnancyVisualPlan.Wanted(off, T0.AddDays(7), false));
     }
 
     [Fact]
@@ -173,8 +198,8 @@ public class PregnancyBellyTests
     {
         var save = WithBelly();
         save.Paused = true;
-        Assert.NotNull(PregnancyVisualPlan.Wanted(save, T0.AddDays(7), false, false));
-        Assert.Null(PregnancyVisualPlan.Wanted(save, T0.AddDays(7), true, false));
+        Assert.NotNull(PregnancyVisualPlan.Wanted(save, T0.AddDays(7), false));
+        Assert.Null(PregnancyVisualPlan.Wanted(save, T0.AddDays(7), true));
     }
 }
 

@@ -27,6 +27,6 @@ public class ChangelogTests
     public void LatestSeenShowsNothing() => Assert.Empty(Changelog.Unseen(Changelog.Latest));
 
     [Fact]
-    public void OlderSeenShowsEverythingNewer()
-        => Assert.Equal(Changelog.Entries, Changelog.Unseen("0.0.0.1"));
+    public void OlderSeenShowsOnlyTheNewest()
+        => Assert.Equal([Changelog.Entries[0]], Changelog.Unseen("0.0.0.1"));
 }

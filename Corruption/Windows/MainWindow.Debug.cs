@@ -168,6 +168,7 @@ public sealed partial class MainWindow
             slappyLastState = state;
         }
         Theme.MutedText($"API version {s.ApiVersion()}, enabled {s.IsEnabled()}, links on {s.LinksOn()}");
+        Theme.MutedText($"Slappy version {slappy.Version?.ToString() ?? "not read"}. Came reports (0.2.83 and later): {(slappy.CameEvents ? "in use, being filled isn't read as a climax" : "not in use, being filled is read as a climax")}. Each report goes to the scene debug log.");
         Theme.MutedText($"Heart.State {state}: climax {(state & Ipc.SlappyIpc.CanClimax) != 0}, cum {(state & Ipc.SlappyIpc.CanCum) != 0}, dirty {(state & Ipc.SlappyIpc.Dirty) != 0}, filled {(state & Ipc.SlappyIpc.Filled) != 0}");
         foreach (var (giver, receiver, spot, mine) in s.Links()) Theme.MutedText($"Link: {giver} into {receiver} at spot {spot}, mine {mine}");
 

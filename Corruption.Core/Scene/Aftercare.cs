@@ -29,6 +29,18 @@ public static class CreampieRules
 {
     public const double Xp = 50;
 
+    /// The share of that a creampie pays the one who gave it.
+    public const double GivenShare = 0.5;
+
+    /// Arousal from coming inside a partner under Rut Tonic.
+    public const double RutArousal = 15;
+
+    /// Coming inside the same hole of the same partner again within this long finds them still full.
+    public static readonly TimeSpan StillFullFor = TimeSpan.FromMinutes(10);
+
+    /// Both holes of one partner within this long is one scene's work.
+    public static readonly TimeSpan BothWaysWithin = TimeSpan.FromMinutes(30);
+
     /// Each dripping hole counts as this many layer stages in the marked factor.
     public const double HoleStages = 3;
 }

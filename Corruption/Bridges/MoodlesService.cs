@@ -99,8 +99,10 @@ public sealed class MoodlesService
     /// doesn't re-send every tick, except that a new father re-sends the Pregnant status.
     public void Update(IReadOnlyDictionary<MoodleKind, int> plan, string applier, double arousal, int layers, string? father)
     {
-        if (plan.Count == 0 && applied.Count == 0) return;
+        if (Plugin.Condition[ConditionFlag.BetweenAreas]) zoned = true;
         if (Plugin.ObjectTable.LocalPlayer is not { } me) return;
+        KeepOthers(me);
+        if (plan.Count == 0 && applied.Count == 0) return;
 
         try
         {
@@ -143,6 +145,60 @@ public sealed class MoodlesService
         {
             Plugin.Log.Warning($"Moodles preview failed: {ex.Message}");
         }
+    }
+
+    /// The player's own statuses, not Corruption's, as last seen, and whether the area has changed since.
+    private List<MoodleTuple> others = [];
+    private bool zoned;
+    private uint lastTerritory;
+    private ulong othersOwner;
+
+    /// Moodles throws away a character's whole status list when they leave the area if another plugin has ever written
+    /// to it, and a teleport makes the local player leave. That takes the player's own statuses with ours, and Moodles
+    /// only puts its automation back at login or a job change. So remember theirs, and after a change of area put back
+    /// the ones that went missing. A timed status starts its time again: Moodles only tells how long it lasts in all.
+    private void KeepOthers(IPlayerCharacter me)
+    {
+        if (Plugin.Condition[ConditionFlag.BetweenAreas]) return;
+        // Another character's statuses are never put on this one.
+        var owner = Plugin.PlayerState.ContentId;
+        if (owner != othersOwner)
+        {
+            othersOwner = owner;
+            others = [];
+            zoned = false;
+            lastTerritory = 0;
+        }
+        var territory = Plugin.ClientState.TerritoryType;
+        if (territory != lastTerritory)
+        {
+            zoned |= lastTerritory != 0;
+            lastTerritory = territory;
+        }
+        // Moodles has its own way with statuses in a duty: look again on the way out.
+        if (Plugin.Condition[ConditionFlag.BoundByDuty]) return;
+        try
+        {
+            var ours = Ids.Values.ToHashSet();
+            var active = clientStatuses.InvokeFunc();
+            if (zoned)
+            {
+                zoned = false;
+                var have = active.Select(s => s.Id).ToHashSet();
+                var lost = others.Where(s => !have.Contains(s.Id)).ToList();
+                // Only when all of them went at once: one or two missing is the player's own doing.
+                if (lost.Count > 0 && lost.Count == others.Count)
+                {
+                    Plugin.Log.Debug($"Moodles dropped {lost.Count} of the player's own statuses on the way here; putting them back.");
+                    foreach (var status in lost) addByData.InvokeAction(status, me);
+                    // Ours went with them.
+                    applied.Clear();
+                    return;
+                }
+            }
+            others = [.. active.Where(s => !ours.Contains(s.Id))];
+        }
+        catch (Exception ex) { Plugin.Log.Debug($"Moodles status check failed: {ex.Message}"); }
     }
 
     /// Moodles takes statuses off by itself, such as in duties, without telling us. Outside a duty, forget any of ours

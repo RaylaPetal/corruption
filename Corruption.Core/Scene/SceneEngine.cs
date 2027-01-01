@@ -151,13 +151,15 @@ public readonly record struct VisiblePlayer(PeerRecord Player, double Distance, 
 /// <param name="Exclusion">Whether the local character is left out. Excluded players never get into Visible.</param>
 /// <param name="SlappyHeart">What Slappy's heart can do now, as <see cref="SlappyRules"/> bits. Null while Slappy isn't available.</param>
 /// <param name="SlappyLinks">Every Slappy link between the local character and another player. Null or empty for none.</param>
+/// <param name="SlappyCames">What Slappy reported since the last sample: who came inside whom, and where. Null or empty for none.</param>
+/// <param name="SlappyCameEvents">Slappy is new enough to report every climax inside, so being filled is no longer read as one.</param>
 /// <param name="Performer">The nearest performer on stage the local character is watching, by their own facing and target. Null for none.</param>
 public readonly record struct SceneSample(ActEntry? OwnAct, PoseKey? OwnPose, Vector3 OwnPosition, IReadOnlyList<VisiblePlayer> Visible, int Watchers = 0,
     int LayersWorn = 0, string? SelfKey = null, ActEntry? Excluded = null, IReadOnlyDictionary<string, int>? Stages = null,
     IReadOnlyCollection<string>? Blocked = null, IReadOnlyDictionary<string, int>? PartSizes = null,
     IReadOnlyDictionary<string, int>? Creampies = null, Exclusion Exclusion = Exclusion.None,
     ContactState Contact = default, int? SlappyHeart = null, IReadOnlyList<SlappyLink>? SlappyLinks = null,
-    PeerRecord? Performer = null);
+    PeerRecord? Performer = null, IReadOnlyList<SlappyCame>? SlappyCames = null, bool SlappyCameEvents = false);
 
 public enum SceneState { Idle, Waiting, Earning, Paused }
 
@@ -403,6 +405,8 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         slappyHeart = slappy ? sample.SlappyHeart : null;
         // The character's own hand on themselves is a link too, and no scene.
         slappyLinks = !slappy ? [] : sample.SlappyLinks?.Where(l => !string.Equals(l.Other.Key, selfKey, StringComparison.OrdinalIgnoreCase)).ToList() ?? [];
+        slappyCameEvents = slappy && sample.SlappyCameEvents;
+        slappyCames = slappyCameEvents ? sample.SlappyCames ?? [] : [];
         NoteCummyStages();
         NoteCreampies();
         NoteSlappy(now);
@@ -1485,7 +1489,8 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     // ── Partner's climax and layers ────────────────────────────────────────────
 
     /// <paramref name="slappyHole"/>: the hole, for a climax read from Slappy filling this character; null for one seen in a tag.
-    private void CreditPartnerClimax(DateTime now, PeerRecord peer, string? slappyHole = null)
+    /// <paramref name="landsNothing"/>: a climax in the mouth, read from Slappy: credited, with nothing to land.
+    private void CreditPartnerClimax(DateTime now, PeerRecord peer, string? slappyHole = null, bool landsNothing = false)
     {
         if (save.Paused) return;
         if (!string.Equals(lastTickPartner, peer.Key, StringComparison.OrdinalIgnoreCase)
@@ -1506,6 +1511,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         }
         // Inside, the climax is a creampie; it only lands outside when the hole is blocked (or it isn't inside at all).
         // One read from Slappy already has its hole and waits for nobody's choice.
+        if (landsNothing) return;
         if (slappyHole is null) ExpectLanding(now, peer);
         else LandFromSlappy(now, peer, slappyHole);
     }

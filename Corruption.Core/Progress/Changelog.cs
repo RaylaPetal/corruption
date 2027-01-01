@@ -9,6 +9,19 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<ChangelogEntry> Entries =
     [
+        new("0.4.5.2",
+        [
+            "Customize+ belly: a new option for the pregnancy belly in Settings > Pregnancy. Pick a Customize+ profile for each trimester and Corruption switches them as you go.",
+            "Tier Visuals no longer has a look per trimester. The pregnancy belly itself is unchanged.",
+            "Creampies now count every time a partner comes inside you, even while you're still full. Needs Slappy & Grabby 0.2.83 or later.",
+            "A partner coming in your mouth counts as their climax.",
+            "Givers: coming inside your partner is counted as a creampie given and pays you XP. Your partner doesn't need Corruption.",
+            "Six new achievements and titles for creampies given, plus a daily and a weekly goal.",
+            "Four new shop items for givers: Stud's Draught, Second Wind, Double Dose and Rut Tonic.",
+            "New setting in Integration: \"Play my climax as a plain cum shot\", for macros that chain Slappy cum shots.",
+            "Fixed: with Corruption's Moodles on, your own Moodles (such as automation) vanished after a teleport. They're now put back.",
+            "This window now shows only the newest version's notes.",
+        ]),
         new("0.4.5.1",
         [
             "What you show others: on your Profile, choose a body label (F, F+ or M), a role (Top, Bottom or Switch) and up to two status tags: DTF, Free Use, Ask First or Just Watching. Nothing is shown until you choose it. Change them whenever you like; they don't affect anything you earn.",
@@ -168,11 +181,7 @@ public static class Changelog
     /// The newest release with notes.
     public static string Latest => Entries[0].Version;
 
-    /// The releases newer than the last one seen, newest first. With nothing seen yet, or a seen release newer than any
-    /// here (left by a test build), just the newest.
-    public static IReadOnlyList<ChangelogEntry> Unseen(string? lastSeen)
-    {
-        if (!System.Version.TryParse(lastSeen, out var seen) || seen > System.Version.Parse(Latest)) return [Entries[0]];
-        return Entries.Where(e => System.Version.Parse(e.Version) > seen).ToList();
-    }
+    /// The newest release's notes, unless they were the last ones seen. Only ever the newest: someone several releases
+    /// behind isn't shown a wall of older notes.
+    public static IReadOnlyList<ChangelogEntry> Unseen(string? lastSeen) => lastSeen == Latest ? [] : [Entries[0]];
 }

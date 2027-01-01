@@ -397,6 +397,9 @@ public sealed class EngineRig
     public PeerRecord? Performer;
     /// The Slappy links you're in.
     public List<SlappyLink> Links = [];
+    /// What Slappy reports at the next sample, and whether it reports at all (0.2.83 and later).
+    public List<SlappyCame> Cames = [];
+    public bool CameEvents;
 
     /// A link from that player into your hole.
     public static SlappyLink Into(PeerRecord from, string hole = CreampieAim.Pussy)
@@ -423,7 +426,8 @@ public sealed class EngineRig
             var position = new Vector3((Now - T0).Minutes % 2, 0, 0);
             Engine.ClimaxEffect = Effect ?? (SlappyHeart is null ? ClimaxEffect.Cummy : ClimaxEffect.Slappy);
             Engine.Sample(Now, new SceneSample(Playing ? Act : null, Playing ? Act.Pose : null, position,
-                (BobVisible ? [new VisiblePlayer(Bob, Distance, BobSeenPose, BobTag, BobExtra, BobBody, BobTitle, BobPersona, BobSignal, BobLanding, BobBonds, Kin: BobKin, Milk: BobMilk, Bump: BobBump, Rub: BobRub, Interest: BobInterest, Ping: BobPing)] : new List<VisiblePlayer>()).Concat(Others).ToList(), Watchers, LayersWorn, SelfKey, null, Stages, Blocked, PartSizes, Creampies, Exclusion, Contact, SlappyHeart, Links, Performer));
+                (BobVisible ? [new VisiblePlayer(Bob, Distance, BobSeenPose, BobTag, BobExtra, BobBody, BobTitle, BobPersona, BobSignal, BobLanding, BobBonds, Kin: BobKin, Milk: BobMilk, Bump: BobBump, Rub: BobRub, Interest: BobInterest, Ping: BobPing)] : new List<VisiblePlayer>()).Concat(Others).ToList(), Watchers, LayersWorn, SelfKey, null, Stages, Blocked, PartSizes, Creampies, Exclusion, Contact, SlappyHeart, Links, Performer, Cames.ToList(), CameEvents));
+            Cames.Clear();
             Now = Now.AddSeconds(1);
         }
     }

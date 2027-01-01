@@ -224,10 +224,10 @@ public class SecretPregnancyTests
     public void NoTrimesterLookWhileSecret()
     {
         var save = Conceived();
-        save.Pregnancy.Visuals["First"] = new TierVisual { Kind = VisualKind.Penumbra, ModDirectory = "bump" };
-        Assert.Null(PregnancyVisualPlan.Wanted(save, T0.AddHours(1), false, true));
+        save.Pregnancy.Visuals[PregnancyVisualPlan.BellyKey] = new TierVisual { Kind = VisualKind.Penumbra, ModDirectory = "bump" };
+        Assert.Null(PregnancyVisualPlan.Wanted(save, T0.AddHours(1), false));
         PregnancyBook.Confirm(save.Pregnancy, T0.AddHours(1));
-        Assert.Equal("bump", PregnancyVisualPlan.Wanted(save, T0.AddHours(1), false, true)!.ModDirectory);
+        Assert.Equal("bump", PregnancyVisualPlan.Wanted(save, T0.AddHours(1), false)!.ModDirectory);
     }
 
     [Fact]

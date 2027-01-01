@@ -131,6 +131,7 @@ public sealed class SceneService : IDisposable, IEngineHost
         this.slappy = slappy;
         this.plates = plates;
         this.celebrate = celebrate;
+        bridges.SaveProgress = SaveProgress;
 
         progressPath = Path.Combine(configDirectory, "progress.json");
         backupDirectory = Path.Combine(configDirectory, "backups");
@@ -208,13 +209,16 @@ public sealed class SceneService : IDisposable, IEngineHost
             // With Cummy chosen, Slappy's links aren't read at all.
             var links = engine.SlappyChosen ? SlappyLinks(me) : [];
             slappyLinked = links.Count > 0;
+            // Taken even when they won't be used, so old reports never wait for a later sample.
+            var cames = SlappyCames(me);
             engine.Busy = act is not null || slappyLinked || !PoseReader.IsPlain(me) || BusyFlags.Any(flag => Plugin.Condition[flag]);
             engine.TakePussyCreampies = settings.TakePussyCreampies;
             engine.TakeAssCreampies = settings.TakeAssCreampies;
             engine.Sample(now, new SceneSample(act, pose, me.Position, Nearby, CountWatchers(me, engine.Status.Partner),
                 cummy.LayerCount, self, detector.Excluded,
                 cummy.HasV5 ? cummy.Stages : null, cummy.HasV5 ? cummy.Blocked : null, cummy.HasV5 ? cummy.PartSizes : null,
-                cummy.HasV6 ? cummy.Creampies : null, PoseReader.ExclusionOf(me), contact.State, slappy.Heart, links, performer));
+                cummy.HasV6 ? cummy.Creampies : null, PoseReader.ExclusionOf(me), contact.State, slappy.Heart, links, performer,
+                engine.SlappyChosen ? cames : null, slappy.CameEvents));
             contact.PartnerId = engine.IsVerified && engine.Status.Partner is { } partner
                 ? labelled.FirstOrDefault(l => l.Player.Player.Key == partner.Key).EntityId : 0;
             UpdatePlates(engine, me, labelled);
@@ -609,7 +613,31 @@ public sealed class SceneService : IDisposable, IEngineHost
         return links;
     }
 
-    public void SlappyClimax() => slappy.PressClimax(DateTime.UtcNow);
+    /// What Slappy reported since the last sample, with names for the engine. A report that names an actor who isn't
+    /// a drawn player is left out.
+    private List<SlappyCame> SlappyCames(IPlayerCharacter me)
+    {
+        var cames = new List<SlappyCame>();
+        foreach (var (giver, receiver, spot) in slappy.TakeCames())
+        {
+            if (PlayerAt(giver) is not { } from || PlayerAt(receiver) is not { } into) continue;
+            cames.Add(new SlappyCame(from, into, spot));
+#if DEBUG
+            DebugLog($"Slappy came: {from.Name} in {into.Name}, spot {spot}{(giver == me.ObjectIndex ? " (you came)" : receiver == me.ObjectIndex ? " (in you)" : " (others)")}");
+#endif
+        }
+        return cames;
+    }
+
+    private static PeerRecord? PlayerAt(int index)
+        => index >= 0 && index < Plugin.ObjectTable.Length && Plugin.ObjectTable[index] is IPlayerCharacter pc
+            ? new PeerRecord { Name = pc.Name.TextValue, World = pc.HomeWorld.Value.Name.ExtractText() } : null;
+
+    public void SlappyClimax()
+    {
+        slappy.PlainCum = settings.SlappyPlainCum;
+        slappy.PressClimax(DateTime.UtcNow);
+    }
 
     public string? SlappyStartLink(PeerRecord partner, string hole)
     {

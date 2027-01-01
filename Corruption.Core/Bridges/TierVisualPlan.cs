@@ -109,21 +109,39 @@ public static class TierVisualPlan
 
 public static class PregnancyVisualPlan
 {
-    /// The trimesters a visual can be chosen for, as stored.
+    /// The trimesters, as keys: what a Customize+ profile is chosen for. A look per trimester used to be stored under
+    /// these beside the belly; one still in a save is left there and no longer applied.
     public static readonly IReadOnlyList<string> Keys = ["First", "Second", "Third"];
 
-    /// Where the whole-pregnancy belly from the Pregnancy settings is stored, beside the trimesters.
+    /// Where the whole-pregnancy belly from the Pregnancy settings is stored.
     public const string BellyKey = "Belly";
 
-    /// While pregnant and confirmed, in the same cases tier visuals apply: the current trimester's own choice when
-    /// trimester visuals are on (tier visuals are) and it has one, else the belly. Null when neither applies.
-    public static TierVisual? Wanted(CharacterSave save, DateTime now, bool removeWhilePaused, bool trimestersOn)
+    /// The belly, while pregnant and confirmed, unless paused with removal on. Null when it doesn't apply.
+    public static TierVisual? Wanted(CharacterSave save, DateTime now, bool removeWhilePaused)
+    {
+        if (TrimesterOf(save, now, removeWhilePaused) is null) return null;
+        return save.Pregnancy.Visuals.TryGetValue(BellyKey, out var belly) ? belly : null;
+    }
+
+    /// The trimester a look is shown for now, 1 to 3: confirmed and pregnant, and not paused with removal on.
+    public static int? TrimesterOf(CharacterSave save, DateTime now, bool removeWhilePaused)
     {
         if (save.Setup is null || (save.Paused && removeWhilePaused)) return null;
         var stage = PregnancyBook.ShownStage(save.Pregnancy, now);
-        if (stage is not (PregnancyStage.First or PregnancyStage.Second or PregnancyStage.Third)) return null;
-        var visuals = save.Pregnancy.Visuals;
-        if (trimestersOn && visuals.TryGetValue(Keys[(int)stage - 1], out var trimester)) return trimester;
-        return visuals.TryGetValue(BellyKey, out var belly) ? belly : null;
+        return stage is PregnancyStage.First or PregnancyStage.Second or PregnancyStage.Third ? (int)stage : null;
+    }
+}
+
+/// A Customize+ profile chosen for a trimester: its id there, and its name as it was when chosen.
+public sealed record BellyProfile(string Id, string Name);
+
+public static class BellyProfilePlan
+{
+    /// The Customize+ profile to have switched on now: the current trimester's. Null for none, which is also what a
+    /// trimester with no profile chosen gives.
+    public static BellyProfile? Wanted(CharacterSave save, DateTime now, bool removeWhilePaused)
+    {
+        if (PregnancyVisualPlan.TrimesterOf(save, now, removeWhilePaused) is not { } trimester) return null;
+        return save.Pregnancy.BellyProfiles.TryGetValue(PregnancyVisualPlan.Keys[trimester - 1], out var profile) ? profile : null;
     }
 }

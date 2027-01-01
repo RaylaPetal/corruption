@@ -22,6 +22,16 @@ public sealed class BridgeHub : IDisposable
 
     public GlamourerIpc Glamourer { get; }
     public TierVisualService Visuals { get; }
+
+    /// Customize+, and the profile of the current trimester kept on through it.
+    public CustomizePlusIpc Customize { get; } = new();
+    public BellyProfileService BellyProfiles { get; }
+
+    /// Writes the save, for a bridge that keeps something in it. Set by the scene service.
+    public Action? SaveProgress { get; set; }
+
+    /// A Customize+ profile is showing the belly now, so none is drawn on the bones.
+    private bool profileShows;
     public IntifaceService Toys { get; } = new();
     public MoodlesService Moodles { get; } = new();
 
@@ -79,6 +89,7 @@ public sealed class BridgeHub : IDisposable
         this.settings = settings;
         Glamourer = new GlamourerIpc();
         Visuals = new TierVisualService(Glamourer, penumbra);
+        BellyProfiles = new BellyProfileService(Customize);
         Newborn = new Game.NewbornProp(Belly);
         if (settings.ToysEnabled) Toys.Connect(settings.IntifaceAddress);
     }
@@ -210,8 +221,11 @@ public sealed class BridgeHub : IDisposable
         var save = engine.Save;
         Visuals.Update(now,
             settings.TierVisualsEnabled ? TierVisualPlan.Wanted(save, settings.RemoveVisualWhilePaused) : null,
-            // The belly from the Pregnancy settings applies on its own; trimester visuals only while tier visuals are on.
-            PregnancyVisualPlan.Wanted(save, now, settings.RemoveVisualWhilePaused, settings.TierVisualsEnabled));
+            // The belly from the Pregnancy settings applies on its own, whether or not tier visuals are on.
+            PregnancyVisualPlan.Wanted(save, now, settings.RemoveVisualWhilePaused));
+        var profile = BellyProfilePlan.Wanted(save, now, settings.RemoveVisualWhilePaused);
+        if (BellyProfiles.Update(now, save.Pregnancy, profile)) SaveProgress?.Invoke();
+        profileShows = BellyProfiles.Shows(profile);
         UpdateBelly(now, save);
         UpdateLying(engine);
 
@@ -242,7 +256,8 @@ public sealed class BridgeHub : IDisposable
     {
         Belly.ClothesShare = Math.Clamp(settings.BellyClothes, 0f, 1f);
         var size = Math.Clamp(settings.BellySize, 0.5f, 3f);
-        realBelly = Math.Max(0, (float)(BellyGrowth.Wanted(save, now, settings.GrowBelly, settings.RemoveVisualWhilePaused) * size));
+        // A Customize+ profile for this trimester is the belly: drawing one on the bones too would double it.
+        realBelly = profileShows ? 0 : Math.Max(0, (float)(BellyGrowth.Wanted(save, now, settings.GrowBelly, settings.RemoveVisualWhilePaused) * size));
         var amount = BellyOverride ?? (BellyTest && settings.GrowBelly ? size : realBelly);
         // Hidden shows nothing of Corruption to anyone, so nobody is told about the belly either.
         SetBellies(Math.Max(0, amount));

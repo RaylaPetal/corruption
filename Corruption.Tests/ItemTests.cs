@@ -20,7 +20,7 @@ public class ItemTests
     }
 
     [Fact]
-    public void TwentyTwoItems() => Assert.Equal(22, ItemCatalog.All.Count);
+    public void TwentySixItems() => Assert.Equal(26, ItemCatalog.All.Count);
 
     [Fact]
     public void BuyingTakesThePrice()
@@ -44,12 +44,12 @@ public class ItemTests
     public void PregnancyItemsNeedTheRole()
     {
         var save = Rich();
-        Assert.Equal(13, ItemBook.Offered(save).Count());
+        Assert.Equal(17, ItemBook.Offered(save).Count());
         Assert.NotNull(ItemBook.Buy(save, ItemIds.FertilityCharm));
         save.Pregnancy = new PregnancyState { Enabled = true, CanBreed = true };
         Assert.Equal([ItemIds.VirilityTonic], ItemBook.Offered(save).Where(i => i.Role != ItemRole.Anyone).Select(i => i.Id));
         save.Pregnancy.CanCarry = true;
-        Assert.Equal(22, ItemBook.Offered(save).Count());
+        Assert.Equal(26, ItemBook.Offered(save).Count());
     }
 
     [Fact]

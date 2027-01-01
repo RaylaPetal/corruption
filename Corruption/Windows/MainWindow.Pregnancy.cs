@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
+using Corruption.Bridges;
 using Corruption.Core;
 using Corruption.Ipc;
 using Corruption.Scene;
@@ -17,6 +20,7 @@ public sealed partial class MainWindow
     private int draftCycleDay = PregnancyBook.DefaultStartDay;
     private bool confirmingPregnancyOff;
     private int bellyKind;
+    private static readonly string[] BellyKindNames = ["Clear", "Glamourer design", "Penumbra mods", "Customize+"];
     private string bellyFilter = "";
 
     private static readonly string[] TrimesterNames = ["", "First", "Second", "Third"];
@@ -551,9 +555,57 @@ public sealed partial class MainWindow
             settings.Save();
         }
         if (bridges.Belly.Problem is { } problem) ImGui.TextColored(Theme.Warning, problem);
-        else if (bridges.BellyTest && grow && bridges.BellyAmount > 0) ImGui.TextColored(Theme.Good, $"Test belly showing, using {bridges.Belly.LastUsed}. See no belly? Then it doesn't work on this body.");
+        else if (bridges.BellyTest && grow && bridges.BellyAmount > 0)
+        {
+            ImGui.TextColored(Theme.Good, $"Test belly showing, using {bridges.Belly.LastUsed}.");
+            Theme.MutedWrapped("See no belly, or only a thicker waist? Then this body doesn't follow a belly bone. Use a Penumbra belly mod for it, under \"Penumbra mods\" above.");
+        }
         else if (bridges.BellyAmount > 0) ImGui.TextColored(Theme.Good, $"Showing now, at {bridges.BellyAmount:P0} of full term, using {bridges.Belly.LastUsed}.");
         Theme.MutedWrapped("Grows a little every day once a pregnancy is confirmed. Players with Corruption see it. If clothes clip, raise \"Clothes follow the belly\".");
+        Theme.MutedWrapped("It doesn't work on every body: the body needs a belly bone it moves with. Rue has one. Use the test above to check yours.");
+    }
+
+    /// Customize+'s profiles, read when the section is first drawn and on Refresh: asking every frame is wasteful.
+    private List<CustomizeProfile>? customizeProfiles;
+
+    /// A Customize+ profile per trimester, switched on as the pregnancy reaches it and off again after.
+    private void DrawBellyProfiles(PregnancyState p)
+    {
+        if (bridges.Customize.Problem is { } missing)
+        {
+            ImGui.TextColored(Theme.Warning, $"{missing} Saved choices are kept for when it's back.");
+            customizeProfiles = null;
+        }
+        else
+        {
+            customizeProfiles ??= bridges.Customize.Profiles();
+            foreach (var trimester in PregnancyVisualPlan.Keys)
+            {
+                p.BellyProfiles.TryGetValue(trimester, out var chosen);
+                ImGui.SetNextItemWidth(240 * Scale);
+                if (ImGui.BeginCombo($"{trimester} trimester##bellyProfile", chosen?.Name ?? "None"))
+                {
+                    if (ImGui.Selectable("None", chosen is null) && p.BellyProfiles.Remove(trimester)) scene.SaveProgress();
+                    foreach (var profile in customizeProfiles)
+                    {
+                        var id = profile.Id.ToString();
+                        if (!ImGui.Selectable($"{profile.Name}##{id}", chosen?.Id == id)) continue;
+                        p.BellyProfiles[trimester] = new BellyProfile(id, profile.Name);
+                        scene.SaveProgress();
+                    }
+                    ImGui.EndCombo();
+                }
+            }
+            if (ImGui.SmallButton("Refresh the list")) customizeProfiles = bridges.Customize.Profiles();
+            if (customizeProfiles.Count == 0)
+            {
+                ImGui.SameLine();
+                Theme.MutedText("No profiles found in Customize+.");
+            }
+        }
+        if (bridges.BellyProfiles.Problem is { } problem) ImGui.TextColored(Theme.Warning, problem);
+        else if (bridges.BellyProfiles.AppliedName is { } name) ImGui.TextColored(Theme.Good, $"On now: {name}.");
+        Theme.MutedWrapped("Pick one of your Customize+ profiles for each trimester. It's switched on when you reach it and off after, and the growing belly isn't drawn while one is on.");
     }
 
     private static readonly string[] MilkConsentNames = ["Nobody", "My scene partner and bonded partners", "Anyone standing close"];
@@ -667,21 +719,29 @@ public sealed partial class MainWindow
         var slot = new VisualSlot(p.Visuals, PregnancyVisualPlan.BellyKey, "Belly", Theme.Pink);
         p.Visuals.TryGetValue(slot.Key, out var choice);
         ImGui.SameLine();
-        Theme.MutedWrapped(VisualSet.Describe(choice));
-        Theme.MutedWrapped("One Glamourer design plus any number of Penumbra mods, from confirmation to the birth.");
+        var profiles = p.BellyProfiles.Count == 0 ? "" : $"Customize+: {string.Join(", ", PregnancyVisualPlan.Keys.Where(p.BellyProfiles.ContainsKey).Select(k => p.BellyProfiles[k].Name))}";
+        Theme.MutedWrapped(choice is null && profiles.Length > 0 ? profiles : profiles.Length > 0 ? $"{VisualSet.Describe(choice)}. {profiles}" : VisualSet.Describe(choice));
+        Theme.MutedWrapped("One Glamourer design plus any number of Penumbra mods, from confirmation to the birth, or a Customize+ profile for each trimester.");
 
         ImGui.PushID("belly");
-        if (Theme.Choice("bellyKind", VisualKindNames, ref bellyKind)) bellyFilter = "";
+        if (Theme.Choice("bellyKind", BellyKindNames, ref bellyKind)) bellyFilter = "";
         switch (bellyKind)
         {
             case 0:
-                if (choice is not null && ImGui.Button("Clear everything chosen for the belly")) SetVisual(slot, null);
+                if ((choice is not null || p.BellyProfiles.Count > 0) && ImGui.Button("Clear everything chosen for the belly"))
+                {
+                    p.BellyProfiles.Clear();
+                    SetVisual(slot, null);
+                }
                 break;
             case 1:
                 DrawDesignPicker(slot, ref bellyFilter);
                 break;
-            default:
+            case 2:
                 DrawModPicker(slot, ref bellyFilter);
+                break;
+            default:
+                DrawBellyProfiles(p);
                 break;
         }
         ImGui.PopID();
