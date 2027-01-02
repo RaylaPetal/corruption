@@ -1,6 +1,6 @@
 namespace Corruption.Core;
 
-/// Starting over at level 100 for a star and a permanent bonus.
+/// Starting over for a star and a permanent bonus, at level 100 or any level after it.
 public static class PrestigeRules
 {
     /// Why prestige isn't possible right now, or null when it is.

@@ -12,7 +12,7 @@ namespace Corruption.Windows;
 /// The Settings page: a category list on the left, and that category's settings on the right.
 public sealed partial class MainWindow
 {
-    private enum SettingsTab { General, Display, Integration, Pregnancy, Visuals, Extras, Profile }
+    private enum SettingsTab { General, Display, Integration, Pregnancy, Visuals, Extras, Leaderboard, Profile }
 
     private static readonly (SettingsTab Tab, FontAwesomeIcon Icon, string Label)[] SettingsTabs =
     [
@@ -22,6 +22,7 @@ public sealed partial class MainWindow
         (SettingsTab.Pregnancy, FontAwesomeIcon.Seedling, "Pregnancy"),
         (SettingsTab.Visuals, FontAwesomeIcon.Magic, "Tier visuals"),
         (SettingsTab.Extras, FontAwesomeIcon.Bolt, "Toys & Moodles"),
+        (SettingsTab.Leaderboard, FontAwesomeIcon.Crown, "Leaderboard"),
         (SettingsTab.Profile, FontAwesomeIcon.User, "Profile & backup"),
     ];
 
@@ -59,6 +60,7 @@ public sealed partial class MainWindow
                 DrawToys();
                 DrawMoodles();
                 break;
+            case SettingsTab.Leaderboard: DrawBoardSettings(engine); break;
             default: DrawSettingsProfile(engine); break;
         }
         ImGui.EndChild();

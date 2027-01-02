@@ -31,6 +31,8 @@ public sealed class SceneService : IDisposable, IEngineHost
 
     private readonly Settings settings;
     private readonly Balance balance;
+
+    public Balance Balance => balance;
     private readonly PenumbraIpc penumbra;
     private readonly ActsService acts;
     private readonly ActDetector detector;
@@ -55,6 +57,9 @@ public sealed class SceneService : IDisposable, IEngineHost
     private DateTime nextSample = DateTime.MinValue;
     private readonly KeyWatcher keys = new();
     private string? startupError;
+
+    /// The character the engine belongs to. 0 while there is none.
+    public ulong CharacterId => currentEngine is null ? 0 : contentId;
 
     /// Null while no character is logged in.
     public SceneEngine? Engine
@@ -324,6 +329,7 @@ public sealed class SceneService : IDisposable, IEngineHost
 
         var save = progress.ForCharacter(id, now);
         Engine = new SceneEngine(save, balance, this);
+        Engine.NoteCreator(CreatorTitle.IsCreator(id));
 
         if (startupError is { } error)
         {
@@ -758,6 +764,18 @@ public sealed class SceneService : IDisposable, IEngineHost
             Plugin.Log.Error(ex, "Couldn't export progress.");
             return $"Couldn't write the export: {ex.Message}";
         }
+    }
+
+    /// The logged-in character's progress as the text of an export, for a backup. Null when there's nothing to take:
+    /// nobody logged in, setup not done, or a Debug test running on a scratch copy.
+    public string? ExportText(DateTime now)
+    {
+        if (Engine is not { IsExcluded: false, Save.Setup: not null } engine || contentId == 0) return null;
+#if DEBUG
+        if (DebugSandbox) return null;
+#endif
+        engine.Flush();
+        return ProgressExport.Create(progress.ForCharacter(contentId, now), LocalCharacter ?? "", PluginVersion, now).Serialize();
     }
 
     /// Why an import can't happen right now, or null when it can.

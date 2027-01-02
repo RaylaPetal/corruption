@@ -150,6 +150,15 @@ public sealed class Settings : IPluginConfiguration
 
     public bool MoodlesEnabled { get; set; }
 
+    /// Each character's backup code and when it was last stored, by content id. A character that isn't here has none.
+    public System.Collections.Generic.Dictionary<string, BackupState> Backups { get; set; } = [];
+
+    /// Whether this plugin is counted in the number of players online, and shown that number. Sends a nameless ping.
+    public bool CountOnline { get; set; } = true;
+
+    /// Each character's leaderboard choice, by content id. A character that isn't here, or hasn't joined, sends nothing.
+    public System.Collections.Generic.Dictionary<string, BoardCharacter> Leaderboard { get; set; } = [];
+
     /// The newest changelog release this player has seen. Null before the changelog existed.
     public string? LastSeenChangelog { get; set; }
 

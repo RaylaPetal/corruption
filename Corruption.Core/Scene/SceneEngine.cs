@@ -741,7 +741,8 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
             tags[player.Player.Key] = player.Tag;
             if (player.Extra is { } extra) extras[player.Player.Key] = extra;
             if (player.Body is { } body) bodies[player.Player.Key] = body;
-            if (player.TitleId is { } title) titles[player.Player.Key] = title;
+            // The creator's title shows only on the creator: anyone else sending it wears nothing.
+            if (CreatorTitle.Shown(player.TitleId, player.Player.Key) is { } title) titles[player.Player.Key] = title;
         }
 
         // Every climax seen this second goes into the group window first, so the order players are read in doesn't
@@ -1075,7 +1076,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     private void GiveXp(double amount)
     {
         var scaled = amount * (save.Setup?.XpMultiplier ?? 1);
-        if (tally is not null && save.Level < balance.LevelCap) tally.Xp += scaled;
+        if (tally is not null) tally.Xp += scaled;
         var result = Progression.AddXp(save, scaled, balance);
         dirty = true;
         if (result.LevelsGained > 0)
@@ -1088,8 +1089,9 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
                 : $"You reached level {save.Level}. +{sins} Sins.");
             if (result.NewTier is { } reached)
                 host.Celebrate(new GoalReward(RewardKind.Tier, reached.ToString(), "", 0, $"Level {save.Level}"));
-            if (save.Level >= balance.LevelCap)
-                host.Notify("You've reached the top. You can prestige from the Profile page or with /corr prestige.");
+            // Said once, on the level that opens it.
+            if (save.Level >= balance.LevelCap && save.Level - result.LevelsGained < balance.LevelCap)
+                host.Notify($"You've reached level {balance.LevelCap}. You can prestige from the Profile page or with /corr prestige, whenever you like: levels go on from here.");
             host.SaveProgress();
             LeveledUp?.Invoke(save.Level);
         }

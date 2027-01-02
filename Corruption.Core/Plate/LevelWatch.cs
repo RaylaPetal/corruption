@@ -32,7 +32,10 @@ public static class LevelWatch
     public static double XpTo(int level, Balance b)
     {
         double total = 0;
-        for (var l = 1; l < Math.Min(level, b.LevelCap); l++) total += Progression.XpToNext(l, b);
+        var curved = Math.Min(level, b.LevelCap);
+        for (var l = 1; l < curved; l++) total += Progression.XpToNext(l, b);
+        // Past the level prestige opens at, every level costs the same.
+        total += (double)Math.Max(0, level - b.LevelCap) * Progression.XpToNext(b.LevelCap, b);
         return total;
     }
 

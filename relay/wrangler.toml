@@ -1,0 +1,43 @@
+name = "corruption-board"
+main = "src/index.ts"
+compatibility_date = "2025-09-01"
+
+# The leaderboard relay for the Corruption plugin. The base config is never deployed: always pass --env.
+# The four numbers are the speed limit (see README.md). They can be changed here and redeployed, with no code change.
+
+[env.local]
+vars = { RATE_XP_PER_HOUR = "12000", ALLOWANCE_MAX_XP = "450000", FIRST_RATE_XP_PER_HOUR = "4000", FIRST_ALLOWANCE_XP = "36000", EPOCH = "2026-11-07T00:00:00Z", SEASON_TIERS = "10000,40000,120000,300000", SEASON_TOP = "10", SEASON_DAILY_XP = "100000", SEASON_DAILY_STEPS = "30000,60000", SEASON_RATE_XP_PER_HOUR = "10000", SEASON_BURST_XP = "2500", LISTS = "members", BACKUP_MAX_COUNT = "50000" }
+
+[[env.local.d1_databases]]
+binding = "DB"
+database_name = "corruption-board-local"
+database_id = "local-only-placeholder"
+migrations_dir = "migrations"
+
+[[env.local.ratelimits]]
+name = "LIMITER"
+namespace_id = "2001"
+simple = { limit = 30, period = 60 }
+
+[env.production]
+vars = { RATE_XP_PER_HOUR = "12000", ALLOWANCE_MAX_XP = "450000", FIRST_RATE_XP_PER_HOUR = "4000", FIRST_ALLOWANCE_XP = "36000", EPOCH = "2026-11-07T00:00:00Z", SEASON_TIERS = "10000,40000,120000,300000", SEASON_TOP = "10", SEASON_DAILY_XP = "100000", SEASON_DAILY_STEPS = "30000,60000", SEASON_RATE_XP_PER_HOUR = "10000", SEASON_BURST_XP = "2500", LISTS = "members", BACKUP_MAX_COUNT = "50000" }
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "corruption-board"
+database_id = "f703b5a8-6c3b-44cd-b323-06e46c1882e0"
+migrations_dir = "migrations"
+
+[[env.production.ratelimits]]
+name = "LIMITER"
+namespace_id = "2002"
+simple = { limit = 30, period = 60 }
+
+# Once a day: drop the nameless records of entries deleted more than 30 days ago.
+[env.production.triggers]
+crons = ["17 4 * * *"]
+
+[env.production.observability.logs]
+enabled = true
+head_sampling_rate = 1
+invocation_logs = false

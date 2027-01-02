@@ -102,7 +102,8 @@ public sealed partial class MainWindow
             }
             if (!atCap) return;
 
-            Theme.MutedWrapped("Start again at level 1 with no XP or arousal, for a star and +5% XP for good. Your stats, achievements, streak, setup and bond stay.");
+            Theme.MutedWrapped("Start again at level 1 with no XP or arousal, for a star and +5% XP for good. Your stats, achievements, streak, setup and bond stay. "
+                + "There's no hurry: levels go on past 100, so prestige whenever you like.");
             if (!confirmingPrestige)
             {
                 if (Theme.PrimaryButton(FontAwesomeIcon.Star, "Prestige")) confirmingPrestige = true;

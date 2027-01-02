@@ -28,6 +28,7 @@
   "CurveFactor": 10,
   "CurveExponent": 1.5,
   "LevelCap": 100,
+  "XpPerLevelPastCap": 10000,
 
   "FirstPartnerXp": 100,
   "FirstActXp": 25,

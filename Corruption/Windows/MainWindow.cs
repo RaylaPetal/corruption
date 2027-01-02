@@ -21,7 +21,7 @@ namespace Corruption.Windows;
 
 public sealed partial class MainWindow : Window
 {
-    private enum Page { Profile, Goals, Shop, Nearby, Acts, Nameplate, Settings, Debug }
+    private enum Page { Profile, Goals, Board, Shop, Nearby, Acts, Nameplate, Settings, Debug }
 
     private static readonly string[] HudSizes = ["Small", "Medium", "Large"];
 
@@ -145,6 +145,7 @@ public sealed partial class MainWindow : Window
         {
             case Page.Profile: DrawProfile(engine); break;
             case Page.Goals: DrawGoals(engine); break;
+            case Page.Board: DrawBoard(engine); break;
             case Page.Shop: DrawShop(engine); break;
             case Page.Nearby: DrawNearby(); break;
             case Page.Acts: DrawActs(); break;
@@ -204,7 +205,6 @@ public sealed partial class MainWindow : Window
             : ("Slappy & Grabby", slappy.IsAvailable, true, slappy.IsAvailable ? slappy.Status : $"{slappy.Status}. It's your integration, needed for climaxes, creampies and pregnancy."),
         ("Glamourer", bridges.Glamourer.IsAvailable, false, bridges.Glamourer.IsAvailable ? "Connected, for tier visuals" : "Not installed. Only tier visuals need it."),
         ("Moodles", bridges.Moodles.IsAvailable, false, bridges.Moodles.IsAvailable ? "Connected, for statuses" : "Not installed. Only statuses need it."),
-        ("Nameplate", plateRenderer.IsAvailable, false, plateRenderer.IsAvailable ? "The nameplate overlay is running" : "The overlay couldn't start, so it's off this session"),
     ];
 
     private static float PillWidth(string name) => ImGui.CalcTextSize(name).X + 30f * Scale;
@@ -265,6 +265,8 @@ public sealed partial class MainWindow : Window
 
     // ── Header and navigation ────────────────────────────────────────────────
 
+    private static Vector4 OnlineColor => Theme.Good;
+
     private void DrawHeader(SceneEngine engine)
     {
         var save = engine.Save;
@@ -307,6 +309,14 @@ public sealed partial class MainWindow : Window
                 ? $"{EorzeaMoon.Effect(moon.Phase, balance)}. {Left(moon.PhaseEndsUtc - DateTime.UtcNow)} left."
                 : $"{EorzeaMoon.Name(moon.NextEvent)} in {Left(moon.NextEventUtc - DateTime.UtcNow)}: {EorzeaMoon.Effect(moon.NextEvent, balance)}.");
 
+        if (Leaderboard?.Online is { } online)
+        {
+            ImGui.SameLine();
+            Theme.StatusPill($"{online:N0} online", OnlineColor);
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("Players with Corruption running right now. It's a nameless count.\nYou can leave it in Settings > Leaderboard.");
+        }
+
         var stateName = Theme.StateName(status.State);
         ImGui.SameLine(MathF.Max(inner - Theme.StatusPillWidth(stateName), ImGui.GetCursorPosX() - start.X) + 0f);
         Theme.StatusPill(stateName, Theme.StateColor(status.State));
@@ -338,6 +348,7 @@ public sealed partial class MainWindow : Window
     {
         Nav(FontAwesomeIcon.Heart, "Profile", Page.Profile);
         Nav(FontAwesomeIcon.Trophy, "Goals", Page.Goals);
+        Nav(FontAwesomeIcon.Crown, "Leaderboard", Page.Board);
         Nav(FontAwesomeIcon.Store, "Shop", Page.Shop);
         Nav(FontAwesomeIcon.UserFriends, "Nearby", Page.Nearby);
         Nav(FontAwesomeIcon.Fire, "Acts", Page.Acts);

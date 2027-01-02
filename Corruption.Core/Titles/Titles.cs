@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Corruption.Core;
 
 /// Where a title comes from. Also how the picker groups it and what colour it shows in.
-public enum TitleSource { Level, Prestige, Achievement, Hidden, Moon, Shop }
+public enum TitleSource { Level, Prestige, Achievement, Hidden, Moon, Shop, Rank, Creator }
 
 /// <param name="Id">Stored in saves and sent in the title tag: never rename one.</param>
 /// <param name="HowTo">How to get it, for the picker.</param>
@@ -40,6 +40,9 @@ public static partial class TitleCatalog
         => new(id, name, TitleSource.Shop,
             stars > 0 ? $"Buy it in the shop for {price} Sins, with {StarText(stars)}" : $"Buy it in the shop for {price} Sins",
             effect, bonus, Stars: stars, Price: price);
+
+    private static TitleDef Rank(int tier, string howTo)
+        => new(BoardRanks.TitleId(tier)!, BoardRanks.Name(tier), TitleSource.Rank, howTo, "", Modifiers.None);
 
     public static string StarText(int stars) => stars == 1 ? "1 star" : $"{stars} stars";
 
@@ -156,7 +159,19 @@ public static partial class TitleCatalog
         Shop("shop_courtesan", "Courtesan", 3000, "Scene time pays ×1.4 Sins", new Modifiers { SceneSins = 1.4 }),
         Shop("shop_profane", "Profane", 4000, "Timed items last ×1.15", new Modifiers { ItemDuration = 1.15 }),
         Shop("shop_fallen_angel", "Fallen Angel", 6000, "Indulgence ranks cost 20% less", new Modifiers { IndulgencePrice = 0.8 }, stars: 1),
+
+        // Leaderboard ranks. Just for show, so a season stays an even race.
+        Rank(1, "Reach Acolyte in a leaderboard season"),
+        Rank(2, "Reach Devotee in a leaderboard season"),
+        Rank(3, "Reach Zealot in a leaderboard season"),
+        Rank(4, "Reach Archon in a leaderboard season"),
+        Rank(5, "Finish a leaderboard season as a Sovereign"),
+
+        // One of a kind. Nobody earns it: see CreatorTitle.
+        new(Creator, "The First Sin", TitleSource.Creator, "For the one who made Corruption", "", Modifiers.None),
     ];
+
+    public const string Creator = "creator";
 
     public const string Unholy = "shop_unholy";
     public const string Sinner = "shop_sinner";
@@ -213,6 +228,25 @@ public static class TitleBook
         return [];
     }
 
+    /// Gives the creator's title to the creator and takes it from anyone else who has it in their save, whether it
+    /// came from an import or an edit. Returns it when it was just given.
+    public static TitleDef? SyncCreator(CharacterSave save, bool isCreator)
+    {
+        if (isCreator) return save.Titles.Unlocked.Add(TitleCatalog.Creator) ? TitleCatalog.Find(TitleCatalog.Creator) : null;
+        save.Titles.Unlocked.Remove(TitleCatalog.Creator);
+        if (save.Titles.Equipped == TitleCatalog.Creator) save.Titles.Equipped = null;
+        return null;
+    }
+
+    /// Unlocks the rank titles the leaderboard says were earned, and returns the new ones.
+    public static IReadOnlyList<TitleDef> UnlockRanks(CharacterSave save, int seasonTier, int? lastSeasonTier)
+    {
+        var unlocked = new List<TitleDef>();
+        foreach (var id in BoardRanks.TitlesFor(seasonTier, lastSeasonTier))
+            if (TitleCatalog.Find(id) is { } title && save.Titles.Unlocked.Add(id)) unlocked.Add(title);
+        return unlocked;
+    }
+
     /// Why a shop title can't be bought right now, or null when it can.
     public static string? BuyRefusal(CharacterSave save, TitleDef title)
         => title.Source != TitleSource.Shop ? "That title isn't for sale."
@@ -235,4 +269,30 @@ public static class TitleBook
             : TitleCatalog.Find(id) is null ? "There's no such title."
             : !IsUnlocked(save, id) ? "You haven't unlocked that title yet."
             : null;
+}
+
+/// Who the creator's title belongs to. The characters are kept as hashes, so the source names nobody.
+public static class CreatorTitle
+{
+    /// The leaderboard's id for each of the creator's characters: a hash of the game's own id for it.
+    private static readonly HashSet<string> Characters =
+    [
+        "16c434a780a035e55ef747ccae6dd4cf3c281b3d575eeb360a576c228fd17a03",
+    ];
+
+    /// The same characters as other players see them: a hash of the lower-case Name@World.
+    private static readonly HashSet<string> Keys =
+    [
+        "a0b35051e071ceff79321ab066aeb8f3cebdc7939218514462516a99d4ccb85f",
+    ];
+
+    /// Whether the logged-in character, by the game's id for it, is one of the creator's.
+    public static bool IsCreator(ulong contentId) => contentId != 0 && Characters.Contains(BoardNames.CharacterId(contentId));
+
+    /// Whether a player seen as <paramref name="key"/> (Name@World) is one of the creator's characters.
+    public static bool IsCreatorKey(string? key)
+        => key is { Length: > 0 } && Keys.Contains(BoardRequest.Sha256Hex("corruption-creator:v1:" + key.ToLowerInvariant()));
+
+    /// The title a player says they wear, or null when it's the creator's and they aren't the creator.
+    public static string? Shown(string? titleId, string? key) => titleId == TitleCatalog.Creator && !IsCreatorKey(key) ? null : titleId;
 }

@@ -121,6 +121,7 @@ public static partial class PlateComposer
     private static readonly Vector3 Rose = new(0.98f, 0.55f, 0.7f);
     private static readonly Vector3 UnholyRed = new(0.8f, 0.08f, 0.22f);
     private static readonly Vector3 SinnerViolet = new(0.62f, 0.36f, 0.82f);
+    private static readonly Vector3 CreatorIce = new(0.55f, 0.95f, 1f);
 
     /// By source: level titles in their tier's colour, stars pale gold, achievements gold, hidden and moon silver, shop
     /// rose, Sinner its own dusky violet, and Unholy its own deep red.
@@ -132,6 +133,9 @@ public static partial class PlateComposer
         TitleSource.Prestige => StarGold,
         TitleSource.Achievement => Gold,
         TitleSource.Hidden or TitleSource.Moon => Silver,
+        TitleSource.Rank => BoardRanks.Color(BoardRanks.TierOfTitle(title.Id)),
+        // Nothing else in the plugin is this colour.
+        TitleSource.Creator => CreatorIce,
         _ => Rose,
     };
 

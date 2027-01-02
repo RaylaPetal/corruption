@@ -1,7 +1,5 @@
 # Corruption — FFXIV Dalamud Plugin Design Doc
 
-Nov 6, 2026 · Thiago
-
 ## Overview and goals
 
 Corruption (working name) is a Dalamud plugin that ports the Second Life corruption HUD to FFXIV: two nearby players with the plugin gain XP while each plays an animation known to their own plugin, level up through corruption tiers, prestige at the cap, and show it off through nameplate text, visual marks and watcher bonuses.

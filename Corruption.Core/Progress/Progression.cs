@@ -8,9 +8,10 @@ public readonly record struct XpResult(int LevelsGained, Tier? NewTier);
 
 public static class Progression
 {
-    /// Whole XP needed to go from <paramref name="level"/> to the next. 0 at the cap.
+    /// Whole XP needed to go from <paramref name="level"/> to the next. The curve up to the level prestige opens at,
+    /// and the same fixed amount for every level from there on: levels never end.
     public static long XpToNext(int level, Balance b)
-        => level >= b.LevelCap ? 0 : (long)Math.Round(b.CurveBase + b.CurveFactor * Math.Pow(level, b.CurveExponent), MidpointRounding.AwayFromZero);
+        => level >= b.LevelCap ? (long)Math.Round(b.XpPerLevelPastCap, MidpointRounding.AwayFromZero) : (long)Math.Round(b.CurveBase + b.CurveFactor * Math.Pow(level, b.CurveExponent), MidpointRounding.AwayFromZero);
 
     public static Tier TierOf(int level) => level switch
     {
@@ -23,25 +24,18 @@ public static class Progression
         _ => Tier.Fallen,
     };
 
-    /// Applies XP, levelling as often as it pays for. XP beyond the cap isn't stored.
+    /// Applies XP, levelling as often as it pays for.
     public static XpResult AddXp(CharacterSave save, double amount, Balance b)
     {
-        if (save.Level >= b.LevelCap)
-        {
-            save.Xp = 0;
-            return default;
-        }
-
         var before = TierOf(save.Level);
         var gained = 0;
         save.Xp += amount;
-        while (save.Level < b.LevelCap && save.Xp >= XpToNext(save.Level, b))
+        while (save.Xp >= XpToNext(save.Level, b))
         {
             save.Xp -= XpToNext(save.Level, b);
             save.Level++;
             gained++;
         }
-        if (save.Level >= b.LevelCap) save.Xp = 0;
         var after = TierOf(save.Level);
         return new XpResult(gained, after != before ? after : null);
     }

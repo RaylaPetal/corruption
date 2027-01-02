@@ -69,3 +69,8 @@ $RECYCLE.BIN/
 *.rej
 .env
 .env.*
+
+# Leaderboard relay
+relay/node_modules/
+relay/.wrangler/
+relay/.dev.vars

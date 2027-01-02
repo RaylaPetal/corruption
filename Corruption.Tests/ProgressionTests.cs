@@ -25,15 +25,32 @@ public class ProgressionTests
     }
 
     [Fact]
-    public void CapHoldsAndStoresNoXp()
+    public void LevelsGoOnPastTheOnePrestigeOpensAtForAFixedAmountEach()
     {
+        Assert.Equal(10000, Progression.XpToNext(100, B));
+        Assert.Equal(10000, Progression.XpToNext(250, B));
+        Assert.True(Progression.XpToNext(99, B) < 10000);
+
         var save = new CharacterSave { Level = 99 };
-        Progression.AddXp(save, 1_000_000, B);
-        Assert.Equal(100, save.Level);
-        Assert.Equal(0, save.Xp);
-        Assert.Equal(default, Progression.AddXp(save, 500, B));
-        Assert.Equal(100, save.Level);
-        Assert.Equal(0, save.Xp);
+        Progression.AddXp(save, Progression.XpToNext(99, B) + 25_500, B);
+        Assert.Equal(102, save.Level);
+        Assert.Equal(5_500, save.Xp);
+        Assert.Equal(1, Progression.AddXp(save, 4_500, B).LevelsGained);
+        Assert.Equal((103, 0d), (save.Level, save.Xp));
+        Assert.Equal(Tier.Fallen, Progression.TierOf(save.Level));
+
+        // Each level past it adds the same to what the standing stands for.
+        Assert.Equal(LevelWatch.XpTo(100, B) + 30_000, LevelWatch.XpTo(103, B));
+    }
+
+    [Fact]
+    public void PrestigeIsOpenAtAnyLevelFromTheOneItOpensAt()
+    {
+        var save = new CharacterSave { Level = 140, Xp = 300, Setup = new ProfileSetup() };
+        Assert.Null(PrestigeRules.Refusal(save, B));
+        Assert.True(PrestigeRules.Apply(save, DateTime.UtcNow, B));
+        Assert.Equal((1, 0d, 1), (save.Level, save.Xp, save.Prestige));
+        Assert.NotNull(PrestigeRules.Refusal(new CharacterSave { Level = 99, Setup = new ProfileSetup() }, B));
     }
 
     [Theory]

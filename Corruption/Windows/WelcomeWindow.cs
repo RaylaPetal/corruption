@@ -56,6 +56,7 @@ public sealed class WelcomeWindow : Window
     private bool plateOwn = true;
     private bool platePartners = true;
     private bool moodles;
+    private bool countOnline = true;
     private string? personality;
     private readonly List<string> traits = [];
 
@@ -123,6 +124,7 @@ public sealed class WelcomeWindow : Window
         plateOwn = settings.PlateShowOwn;
         platePartners = settings.PlateShowPartners;
         moodles = settings.MoodlesEnabled;
+        countOnline = settings.CountOnline;
     }
 
     public override void Draw()
@@ -233,6 +235,7 @@ public sealed class WelcomeWindow : Window
         settings.HudDuringScenes = hudInScenes;
         settings.PlateShowOwn = plateOwn;
         settings.PlateShowPartners = platePartners;
+        settings.CountOnline = countOnline;
         settings.Save();
         bridges.SetMoodlesEnabled(moodles);
         IsOpen = false;
@@ -249,7 +252,7 @@ public sealed class WelcomeWindow : Window
             ImGui.TextColored(Theme.PinkSoft, engine.Save.Setup is null ? "Welcome to Corruption" : "A few new things to set up");
             ImGui.SetWindowFontScale(1f);
             Theme.MutedWrapped(engine.Save.Setup is null
-                ? "Two players with Corruption earn XP and arousal while each plays an animation from mods they picked, standing close together. Levels take you through corruption tiers, Slappy & Grabby or Cummy shows your climaxes, and everything runs on your own PC."
+                ? "Two players with Corruption earn XP and arousal while each plays an animation from mods they picked, standing close together. Levels take you through corruption tiers, Slappy & Grabby or Cummy shows your climaxes, and your progress stays on your own PC unless you join the leaderboard."
                 : Welcome.NeedsPersona(engine.Save)
                     ? "Your profile is set up. Since then Corruption has gained personalities and traits: pick yours once, and it's locked with the rest of your profile. This takes a minute."
                     : "Your profile is set up. Since then Corruption has gained anatomy, pregnancy and a few display choices. This takes a minute.");
@@ -440,6 +443,14 @@ public sealed class WelcomeWindow : Window
             Theme.Heading(FontAwesomeIcon.EyeSlash, "Privacy");
             Theme.MutedWrapped("Only players with Corruption who are synced with you through Lightless or similar see your level, arousal and pregnancy. Hide me, in Nearby, hides you from them too, and scenes can't earn while you're hidden.");
         });
+        Theme.CardBox("online", () =>
+        {
+            Theme.Heading(FontAwesomeIcon.Globe, "Online");
+            ImGui.Checkbox("Count me in the number of players online", ref countOnline);
+            Theme.MutedWrapped("While you're logged in, the plugin tells the Corruption server every 10 minutes that a player is here, and shows you how many are. "
+                + "It sends a random number that changes each time the plugin loads: no name, world, character or progress. Nothing is sent before you finish this setup.");
+            Theme.MutedWrapped("The leaderboard is separate and off until you join it, in Settings under Leaderboard. Only then is this character's name or alias, prestige and level sent.");
+        });
     }
 
     private void DrawDisplay()
@@ -488,6 +499,7 @@ public sealed class WelcomeWindow : Window
             });
             Line("HUD and nameplate", $"{(hud ? "HUD" : "No HUD")}, {(plateOwn ? "your text on" : "your text off")}");
             Line("Moodles", moodles ? "On" : "Off");
+            Line("Online count", countOnline ? "Counted" : "Not counted, nothing sent");
         }, stripe: Theme.Good);
         Theme.MutedWrapped("Next: tick the folders and mods that count in the Acts tab, then play an animation next to someone with Corruption.");
     }

@@ -20,6 +20,8 @@ public sealed partial class MainWindow
         (TitleSource.Hidden, "Hidden"),
         (TitleSource.Moon, "The moon"),
         (TitleSource.Shop, "Shop"),
+        (TitleSource.Rank, "Leaderboard"),
+        (TitleSource.Creator, "Creator"),
     ];
 
     private void DrawTitleCard(SceneEngine engine)
@@ -51,11 +53,13 @@ public sealed partial class MainWindow
             if (titleMessage is not null) Theme.MutedWrapped(titleMessage);
 
             var unlocked = save.Titles.Unlocked.Count(id => TitleCatalog.Find(id) is not null);
-            if (!ImGui.TreeNode($"Choose a title ({unlocked} of {TitleCatalog.All.Count} unlocked)###titles")) return;
+            if (!ImGui.TreeNode($"Choose a title ({unlocked} of {TitleCatalog.All.Count(t => t.Source != TitleSource.Creator || TitleBook.IsUnlocked(save, t.Id))} unlocked)###titles")) return;
 
             if (equipped is not null && TitleButton("Take it off", "none", locked)) Equip(engine, null);
             foreach (var (source, heading) in TitleGroups)
             {
+                // The creator's title isn't something to work towards: nobody else is shown it exists.
+                if (source == TitleSource.Creator && !TitleBook.IsUnlocked(save, TitleCatalog.Creator)) continue;
                 ImGui.Spacing();
                 Theme.MutedText(heading);
                 foreach (var title in TitleCatalog.All.Where(t => t.Source == source))

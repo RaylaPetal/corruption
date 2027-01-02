@@ -41,7 +41,11 @@ public sealed class Balance
     public double CurveBase { get; set; } = 100;
     public double CurveFactor { get; set; } = 10;
     public double CurveExponent { get; set; } = 1.5;
+    /// The level prestige opens at. Levels go on past it, each for <see cref="XpPerLevelPastCap"/>.
     public int LevelCap { get; set; } = 100;
+
+    /// The XP every level from <see cref="LevelCap"/> on takes: the curve stops growing there.
+    public double XpPerLevelPastCap { get; set; } = 10000;
 
     public double FirstPartnerXp { get; set; } = 100;
     public double FirstActXp { get; set; } = 25;
@@ -153,5 +157,5 @@ public sealed class Balance
 
     private bool IsValid()
         => TickXp > 0 && ArousalPerTick > 0
-        && TickSeconds > 0 && ArousalDecaySeconds > 0 && ArousalIdleDecaySeconds > 0 && ArousalIdleAfterSeconds >= 0 && LevelCap >= 2 && SaveIntervalSeconds > 0;
+        && TickSeconds > 0 && ArousalDecaySeconds > 0 && ArousalIdleDecaySeconds > 0 && ArousalIdleAfterSeconds >= 0 && LevelCap >= 2 && XpPerLevelPastCap >= 1 && SaveIntervalSeconds > 0;
 }

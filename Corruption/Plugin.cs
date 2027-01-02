@@ -4,6 +4,7 @@ using System.Linq;
 using Corruption.Bridges;
 using Corruption.Core;
 using Corruption.Ipc;
+using Corruption.Leaderboard;
 using Corruption.Mods;
 using Corruption.Plate;
 using Corruption.Scene;
@@ -48,6 +49,10 @@ public sealed class Plugin : IDalamudPlugin
     private readonly CummyBridge cummy;
     private readonly SlappyBridge slappy;
     private readonly TourService tour;
+#if DEBUG
+    /// A file named show-tour in the config folder starts the tour once, to look at it after its steps change.
+    private string? tourMarker;
+#endif
     private readonly BridgeHub bridges;
     private readonly PlateRenderer plateRenderer;
     private readonly SceneService scene;
@@ -57,6 +62,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly RewardPopup popup;
     private readonly InfoBar infoBar;
     private readonly PingMenu pingMenu;
+    private readonly BoardService board;
 
     public Plugin()
     {
@@ -96,6 +102,11 @@ public sealed class Plugin : IDalamudPlugin
 
         mainWindow = new MainWindow(settings, balance, scene, acts, penumbra, heels, cummy, slappy, bridges, plateRenderer, detector, popup);
         windows.AddWindow(mainWindow);
+        board = new BoardService(settings, scene, configDirectory);
+#if DEBUG
+        tourMarker = Path.Combine(configDirectory, "show-tour");
+#endif
+        mainWindow.Leaderboard = board;
         tour = new TourService(settings, mainWindow, () => scene.Engine is { IsExcluded: false, Save.Setup: not null });
         var welcome = new WelcomeWindow(settings, scene, balance, cummy, slappy, bridges, () =>
         {
@@ -133,6 +144,7 @@ public sealed class Plugin : IDalamudPlugin
 
         infoBar.Dispose();
         pingMenu.Dispose();
+        board.Dispose();
         scene.KeyPressed -= OnKey;
         api.Dispose();
         scene.Dispose();
@@ -156,6 +168,24 @@ public sealed class Plugin : IDalamudPlugin
         }
         using var theme = Theme.Push();
         windows.Draw();
+#if DEBUG
+        if (tourMarker is { } marker && scene.Engine is { IsExcluded: false, Save.Setup: not null })
+        {
+            tourMarker = null;
+            if (File.Exists(marker))
+            {
+                File.Delete(marker);
+                tour.Start();
+            }
+            // The same for the first-time setup window.
+            var welcomeMarker = Path.Combine(Path.GetDirectoryName(marker)!, "show-welcome");
+            if (File.Exists(welcomeMarker))
+            {
+                File.Delete(welcomeMarker);
+                mainWindow.OpenWelcome?.Invoke();
+            }
+        }
+#endif
         tour.Draw();
     }
 
