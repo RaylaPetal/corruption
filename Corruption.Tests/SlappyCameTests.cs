@@ -160,6 +160,35 @@ public class SlappyCameTests
         Assert.Equal((1, 1L), (Credits(r, r.Bob), Creampies(r)));
     }
 
+    /// Bob's own Corruption says his character has no penis, which by itself rules out a creampie from him.
+    private static EngineRig WithBobSetToVagina()
+    {
+        var r = WithBob();
+        r.BobBody = new BodyTag(BodyFlags.CanBreed | BodyFlags.Vagina, PregnancyStage.None, null);
+        r.Run(2);
+        return r;
+    }
+
+    [Fact]
+    public void SlappysReportCountsWhateverTheGiversAnatomySays()
+    {
+        var r = WithBobSetToVagina();
+        Came(r, r.Bob, Me);
+        Assert.Equal((1, 1L), (Credits(r, r.Bob), Creampies(r)));
+    }
+
+    [Fact]
+    public void ATagClimaxThatCouldntLandInsideLandsFromTheReport()
+    {
+        var r = WithBobSetToVagina();
+        r.BobClimaxes();
+        r.Run(4);
+        Assert.Equal((1, 0L), (Credits(r, r.Bob), Creampies(r)));
+        Came(r, r.Bob, Me);
+        r.Run(30);
+        Assert.Equal((1, 1L), (Credits(r, r.Bob), Creampies(r)));
+    }
+
     [Fact]
     public void TheReportFirstThenTheTagIsOneClimax()
     {

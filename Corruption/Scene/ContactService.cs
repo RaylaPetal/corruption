@@ -49,7 +49,7 @@ public sealed class ContactService
         if (Plugin.ObjectTable.LocalPlayer is { } me && Plugin.ObjectTable.SearchByEntityId(partnerId) is IPlayerCharacter partner
             && engine.Status.Partner is { } record && own.Read(me, now) && theirs.Read(partner, now))
         {
-            var (contact, readable) = ContactAim.Between(own.Lookup, engine.Save.Anatomy, theirs.Lookup, engine.BodyOf(record)?.Anatomy ?? Anatomy.NotSet);
+            var (contact, readable) = ContactAim.Between(own.Lookup, engine.Save.OwnAnatomy, theirs.Lookup, engine.BodyOf(record)?.Anatomy ?? Anatomy.NotSet);
             // A Slappy link says who is in whom, and Slappy bends the shaft there: measured its way, ahead of the bones' own
             // test. Where these bodies have no bones to measure by, the link's word still stands, with no depth.
             if (ContactAim.LinkedOrKnown(own.Lookup, theirs.Lookup, engine.LinkedOpenings(record)) is { } linked) (contact, readable) = (linked, true);

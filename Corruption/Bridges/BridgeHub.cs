@@ -48,6 +48,13 @@ public sealed class BridgeHub : IDisposable
     /// The belly being drawn on the local character, 0 for none.
     public float BellyAmount { get; private set; }
 
+    /// Whether what the local character wears moves with a belly bone: false when a belly is wanted and nothing does.
+    /// Null while no belly is wanted, or it isn't known yet.
+    public bool? BellyFollows { get; private set; }
+
+    /// What the local character's worn models are made for.
+    public Game.WornBodyCheck Worn { get; } = new();
+
     /// The belly the pregnancy itself asks for, which is what other clients are told while a test is drawn.
     private float realBelly;
 
@@ -280,6 +287,7 @@ public sealed class BridgeHub : IDisposable
         var list = new List<Game.BellyPose.Target>();
         if (own > 0 && Plugin.ObjectTable.LocalPlayer is { } me) list.Add(new Game.BellyPose.Target(me.ObjectIndex, me.EntityId, own));
         BellyAmount = list.Count > 0 ? own : 0;
+        BellyFollows = BellyAmount > 0 && Plugin.ObjectTable.LocalPlayer is { } body ? Worn.FollowsBelly(body) : null;
         var others = settings.ShowOthersBellies ? OtherBellies.Take(MaxOtherBellies).ToList() : [];
         OthersDrawn = others.Count;
         list.AddRange(others);

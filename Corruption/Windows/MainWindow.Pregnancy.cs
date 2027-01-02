@@ -555,11 +555,13 @@ public sealed partial class MainWindow
             settings.Save();
         }
         if (bridges.Belly.Problem is { } problem) ImGui.TextColored(Theme.Warning, problem);
-        else if (bridges.BellyTest && grow && bridges.BellyAmount > 0)
+        else if (bridges.BellyAmount > 0 && bridges.BellyFollows == false)
         {
-            ImGui.TextColored(Theme.Good, $"Test belly showing, using {bridges.Belly.LastUsed}.");
-            Theme.MutedWrapped("See no belly, or only a thicker waist? Then this body doesn't follow a belly bone. Use a Penumbra belly mod for it, under \"Penumbra mods\" above.");
+            ImGui.PushStyleColor(ImGuiCol.Text, Theme.Warning);
+            ImGui.TextWrapped("Your body and clothes don't move with a belly bone, so the growing belly can't show on them. Use a Penumbra belly mod instead, under \"Penumbra mods\" above.");
+            ImGui.PopStyleColor();
         }
+        else if (bridges.BellyTest && grow && bridges.BellyAmount > 0) ImGui.TextColored(Theme.Good, $"Test belly showing, using {bridges.Belly.LastUsed}.");
         else if (bridges.BellyAmount > 0) ImGui.TextColored(Theme.Good, $"Showing now, at {bridges.BellyAmount:P0} of full term, using {bridges.Belly.LastUsed}.");
         Theme.MutedWrapped("Grows a little every day once a pregnancy is confirmed. Players with Corruption see it. If clothes clip, raise \"Clothes follow the belly\".");
         Theme.MutedWrapped("It doesn't work on every body: the body needs a belly bone it moves with. Rue has one. Use the test above to check yours.");

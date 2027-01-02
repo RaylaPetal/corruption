@@ -53,7 +53,7 @@ public static class ApiSnapshots
         var (name, world) = Split(selfKey);
         return new ProfileInfo(true, name, world, save.Level, Progression.TierOf(save.Level).ToString(), save.Xp,
             save.Level >= b.LevelCap ? 0 : Progression.XpToNext(save.Level, b), save.Prestige,
-            TitleBook.Equipped(save)?.Name ?? "", PersonaBook.Personality(save).Name, Lower(save.Anatomy),
+            TitleBook.Equipped(save)?.Name ?? "", PersonaBook.Personality(save).Name, Lower(save.OwnAnatomy),
             save.Wallet.Sins, save.StreakDays, save.Paused, save.Hidden);
     }
 

@@ -510,7 +510,10 @@ public sealed partial class MainWindow
         ImGui.SameLine();
         var anatomy = (int)engine.Save.Anatomy;
         if (Theme.Choice("anatomy", AnatomyNames, ref anatomy)) engine.SetAnatomy((Anatomy)anatomy);
-        Theme.MutedWrapped("Where your climax comes from. Not set guesses from your bones.");
+        var seen = engine.Save.DetectedAnatomy;
+        Theme.MutedWrapped(seen == Anatomy.NotSet
+            ? "Corruption reads this from your body when it can, and hasn't seen it yet. Until then this choice is used. Not set guesses from your bones."
+            : $"Seen on your body: {AnatomyNames[(int)seen]}. That is what's used, and it updates when your body changes. The choice here only stands in when nothing can be seen.");
     }
 
     /// Cummy's own settings, only while it's chosen.

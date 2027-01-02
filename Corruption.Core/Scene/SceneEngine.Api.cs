@@ -160,7 +160,7 @@ public sealed partial class SceneEngine
     /// The hole a partner who always comes inside lands in: the pussy, when this character has one and the partner can give
     /// one. Only that partner's climaxes are forced.
     private string? ForcedHole(BodyTag partner)
-        => partner.AlwaysInside && save.Anatomy != Anatomy.Penis && partner.Anatomy != Anatomy.Vagina ? CreampieAim.Pussy : null;
+        => partner.AlwaysInside && save.OwnAnatomy != Anatomy.Penis && partner.Anatomy != Anatomy.Vagina ? CreampieAim.Pussy : null;
 
     /// Changes arousal by up to 25 a call and 60 a minute for this plugin. A rise isn't taken during refractory. Reaching
     /// 100 behaves as in a scene: automatic climax fires on the scene's next tick.

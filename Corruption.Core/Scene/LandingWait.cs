@@ -57,5 +57,8 @@ public sealed class LandingWait
         return due ?? (IReadOnlyList<LandingDue>)[];
     }
 
+    /// That partner's climax has landed another way, so it waits for nothing more.
+    public void Forget(string giverKey) => waiting.Remove(giverKey);
+
     public void Clear() => waiting.Clear();
 }

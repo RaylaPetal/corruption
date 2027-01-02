@@ -114,7 +114,7 @@ public sealed partial class SceneEngine
         Nurture.Add(p, Nurture.Push);
         // Slappy & Grabby's squirt strains the body as it goes, which is the nearest thing to a push there is. It
         // needs a pussy, and it shows to others, so not while hidden.
-        if (SlappyInUse && p.ShowPush && !save.Hidden && save.Anatomy != Anatomy.Penis) host.SlappyPush();
+        if (SlappyInUse && p.ShowPush && !save.Hidden && save.OwnAnatomy != Anatomy.Penis) host.SlappyPush();
         var needed = PushesNeeded;
         if (p.LabourPushes >= needed)
         {

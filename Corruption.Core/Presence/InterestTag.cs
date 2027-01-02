@@ -47,6 +47,28 @@ public static class InterestCatalog
 
     public static readonly IReadOnlyList<BodyLabel> BodyLabels = [BodyLabel.NotSet, BodyLabel.Female, BodyLabel.FemalePlus, BodyLabel.Male];
 
+    /// A character can show more than one body label. The first goes out as the tag's letter; each further one is sent
+    /// among the status tags under this id. A client from before that keeps ids it doesn't know and shows none of
+    /// them, so it shows the first label, where a new letter would have made it drop the whole tag.
+    public static string AlsoBodyId(BodyLabel body) => body switch
+    {
+        BodyLabel.Female => "alsof",
+        BodyLabel.FemalePlus => "alsofplus",
+        BodyLabel.Male => "alsom",
+        _ => "",
+    };
+
+    public static BodyLabel? AlsoBodyOf(string id) => id switch
+    {
+        "alsof" => BodyLabel.Female,
+        "alsofplus" => BodyLabel.FemalePlus,
+        "alsom" => BodyLabel.Male,
+        _ => null,
+    };
+
+    /// The labels together, as shown: "F/F+". Empty for none.
+    public static string BodyNames(IEnumerable<BodyLabel> bodies) => string.Join("/", bodies.Select(BodyName).Where(n => n.Length > 0));
+
     /// Empty for a body label that isn't set.
     public static string BodyName(BodyLabel body) => body switch
     {
@@ -130,9 +152,22 @@ public readonly record struct InterestTag(Role Role, BodyLabel Body, IReadOnlyLi
 
     public static readonly InterestTag Empty = new(Role.NotSet, BodyLabel.NotSet, []);
 
+    /// Further body labels after <see cref="Body"/>, in the order F, F+, M.
+    public IReadOnlyList<BodyLabel> MoreBodies { get; init; } = [];
+
+    /// Every body label shown, first to last.
+    public IEnumerable<BodyLabel> Bodies => MoreBodies.Prepend(Body).Where(b => b != BodyLabel.NotSet);
+
+    /// The body labels as shown: "F/F+". Empty for none.
+    public string BodyText => InterestCatalog.BodyNames(Bodies);
+
     /// Like `L1|t|p|dtf,free` for a Top showing F+, or `L1|-|-|-` with nothing chosen.
     public string Format()
-        => $"{Version}|{InterestCatalog.RoleLetter(Role)}|{InterestCatalog.BodyLetter(Body)}|{(StatusTags.Count == 0 ? None : string.Join(',', StatusTags))}";
+    {
+        var ids = StatusTags.Concat(MoreBodies.Select(InterestCatalog.AlsoBodyId).Where(id => id.Length > 0));
+        var list = string.Join(',', ids);
+        return $"{Version}|{InterestCatalog.RoleLetter(Role)}|{InterestCatalog.BodyLetter(Body)}|{(list.Length == 0 ? None : list)}";
+    }
 
     /// Null for anything that isn't a well-formed tag of this version.
     public static InterestTag? Parse(string? text)
@@ -142,7 +177,10 @@ public readonly record struct InterestTag(Role Role, BodyLabel Body, IReadOnlyLi
         if (list == None) return new InterestTag(role, body, []);
         var ids = list.Split(',');
         if (ids.Length > MaxSent || !ids.All(InterestCatalog.IsValidId)) return null;
-        return new InterestTag(role, body, ids);
+        var more = ids.Select(InterestCatalog.AlsoBodyOf).OfType<BodyLabel>().Where(b => b != body).Distinct().Order().ToList();
+        // A further label without a first one says nothing.
+        if (body == BodyLabel.NotSet) more = [];
+        return new InterestTag(role, body, [.. ids.Where(id => InterestCatalog.AlsoBodyOf(id) is null)]) { MoreBodies = more };
     }
 
     /// The status tags this version knows, at most as many as a character can choose.
@@ -153,12 +191,13 @@ public readonly record struct InterestTag(Role Role, BodyLabel Body, IReadOnlyLi
     public string StatusText => string.Join(InterestBook.Separator, KnownStatusTags.Select(t => t.Name));
 
     // Records compare lists by reference; a tag compares by what it says.
-    public bool Equals(InterestTag other) => Role == other.Role && Body == other.Body && StatusTags.SequenceEqual(other.StatusTags);
+    public bool Equals(InterestTag other)
+        => Role == other.Role && Body == other.Body && StatusTags.SequenceEqual(other.StatusTags) && MoreBodies.SequenceEqual(other.MoreBodies);
 
-    public override int GetHashCode() => HashCode.Combine(Role, Body, string.Join(',', StatusTags));
+    public override int GetHashCode() => HashCode.Combine(Role, Body, string.Join(',', StatusTags), string.Join(',', MoreBodies));
 
     /// Everything it says as one line, as the nameplate shows it. Empty with nothing chosen.
-    public string Line => InterestBook.Line(InterestCatalog.BodyName(Body), InterestCatalog.RoleName(Role), StatusText);
+    public string Line => InterestBook.Line(BodyText, InterestCatalog.RoleName(Role), StatusText);
 }
 
 /// The ping tag: this player has just pinged someone, or answered a ping with a yes. It names them only by the hash of
@@ -217,7 +256,29 @@ public static class InterestBook
         return true;
     }
 
-    public static InterestTag TagOf(CharacterSave save) => new(save.Role, save.BodyLabel, save.StatusTags.ToList());
+    public static InterestTag TagOf(CharacterSave save)
+    {
+        var bodies = BodiesOf(save);
+        return new(save.Role, bodies.Count > 0 ? bodies[0] : BodyLabel.NotSet, save.StatusTags.ToList()) { MoreBodies = [.. bodies.Skip(1)] };
+    }
+
+    /// The body labels a character shows, in the order F, F+, M. Empty for none.
+    public static List<BodyLabel> BodiesOf(CharacterSave save)
+        => [.. save.MoreBodyLabels.Prepend(save.BodyLabel).Where(b => b is BodyLabel.Female or BodyLabel.FemalePlus or BodyLabel.Male).Distinct().Order()];
+
+    /// Shows or stops showing one body label. True when that changed something.
+    public static bool SetBody(CharacterSave save, BodyLabel body, bool on)
+    {
+        if (body is not (BodyLabel.Female or BodyLabel.FemalePlus or BodyLabel.Male)) return false;
+        var bodies = BodiesOf(save);
+        if (bodies.Contains(body) == on) return false;
+        if (on) bodies.Add(body);
+        else bodies.Remove(body);
+        bodies.Sort();
+        save.BodyLabel = bodies.Count > 0 ? bodies[0] : BodyLabel.NotSet;
+        save.MoreBodyLabels = [.. bodies.Skip(1)];
+        return true;
+    }
 
     /// The interest line: the body label, the role and the status tags, leaving out what's empty.
     public static string Line(string body, string role, string statusTags)

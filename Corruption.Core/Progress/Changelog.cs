@@ -9,6 +9,13 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<ChangelogEntry> Entries =
     [
+        new("0.4.5.3",
+        [
+            "Fixed: a partner coming inside you through Slappy & Grabby now always counts as a creampie and can get you pregnant, whatever anatomy their Corruption is set to.",
+            "Your anatomy is now read from your body when it can be. The choice in Settings > Integration is only used until then.",
+            "Body label: you can tick more than one, such as F and F+. Players on an older version see the first one.",
+            "Growing belly: Settings > Pregnancy now tells you when your body doesn't move with a belly bone, so the belly can't show on it.",
+        ]),
         new("0.4.5.2",
         [
             "Customize+ belly: a new option for the pregnancy belly in Settings > Pregnancy. Pick a Customize+ profile for each trimester and Corruption switches them as you go.",

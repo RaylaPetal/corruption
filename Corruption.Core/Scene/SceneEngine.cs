@@ -345,7 +345,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     {
         var p = save.Pregnancy;
         // A plugin forcing creampies on this side tells partners' clients, which decide where a climax lands.
-        var anatomy = Anatomies.Flags(save.Anatomy) | (ForcesCreampies ? BodyFlags.AlwaysInside : 0);
+        var anatomy = Anatomies.Flags(save.OwnAnatomy) | (ForcesCreampies ? BodyFlags.AlwaysInside : 0);
         if (!p.Enabled) return BodyTag.Empty with { Flags = anatomy };
         var flags = anatomy | (p.CanCarry ? BodyFlags.CanCarry : 0) | (p.CanBreed ? BodyFlags.CanBreed : 0)
                     | (p.CanBreed && ItemBook.Virile(save, now) ? BodyFlags.Virile : 0);
@@ -912,7 +912,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     /// the climax. Pays no layer XP.
     private void LayerSelfAlone(string? picked)
     {
-        var aimed = soloAim ?? SelfAimOrder(save.Anatomy, host.AimSelf(save.Anatomy));
+        var aimed = soloAim ?? SelfAimOrder(save.OwnAnatomy, host.AimSelf(save.OwnAnatomy));
         soloAim = null;
         // With Slappy only, Cummy isn't asked for anything.
         if (SlappyOnly) return;
@@ -1180,7 +1180,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         // With version 6, a climax inside them is licked up from that hole.
         if (partner is not null && stages is not null)
             lickOffer = new LickOffer(partner, now + AftercareRules.OfferFor,
-                Hole: creampies is null ? null : host.InsideOnto(partner, save.Anatomy, BodyOf(partner)?.Anatomy ?? Anatomy.NotSet));
+                Hole: creampies is null ? null : host.InsideOnto(partner, save.OwnAnatomy, BodyOf(partner)?.Anatomy ?? Anatomy.NotSet));
         host.SaveProgress();
         Climaxed?.Invoke();
     }
@@ -1203,7 +1203,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         var holePart = offer.Hole is { } hole ? CreampieAim.PartOf(hole) : null;
         var part = holePart is not null && blocks?.Contains(holePart) != true
             ? holePart
-            : (host.AimOnto(offer.Partner, save.Anatomy) ?? []).FirstOrDefault(p => blocks?.Contains(p) != true) ?? AftercareRules.FallbackPart;
+            : (host.AimOnto(offer.Partner, save.OwnAnatomy) ?? []).FirstOrDefault(p => blocks?.Contains(p) != true) ?? AftercareRules.FallbackPart;
         var outcome = host.SendLick(offer.Partner, part);
         if (outcome == "sent")
         {
@@ -1548,7 +1548,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     {
         if (partner is null)
         {
-            soloAim = SelfAimOrder(save.Anatomy, host.AimSelf(save.Anatomy));
+            soloAim = SelfAimOrder(save.OwnAnatomy, host.AimSelf(save.OwnAnatomy));
             // With Slappy only there's nothing to choose alone: Slappy lands it where the body is.
             if (SlappyOnly || !ChooseLanding || !LayerSelfWhenAlone)
             {
@@ -1562,7 +1562,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
             picker.Skip(now, partner, ownClimaxCount);
             return;
         }
-        var spots = partner is null ? CummyParts.All : LandingSpots.Offered(save.Anatomy, host.HasPenisBones(), BodyOf(partner));
+        var spots = partner is null ? CummyParts.All : LandingSpots.Offered(save.OwnAnatomy, host.HasPenisBones(), BodyOf(partner));
         if (SlappyOnly)
         {
             // Slappy can't be aimed at a part, so only inside is a choice. With none, the climax lands by itself.
@@ -1585,8 +1585,8 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         // this character is already showing where they are, so it comes before the bones.
         var canInside = body is not null && (creampies is not null || SlappyInUse);
         var linked = canInside && SlappyInUse && LinkedHole(peer) is { } link
-            && LandingSpots.CanTake(link, body!.Value.Anatomy, save.Anatomy) ? link : null;
-        var hole = canInside ? linked ?? host.InsideOf(peer, body!.Value.Anatomy, save.Anatomy) ?? ForcedHole(body.Value) : null;
+            && LandingSpots.CanTake(link, body!.Value.Anatomy, save.OwnAnatomy) ? link : null;
+        var hole = canInside ? linked ?? host.InsideOf(peer, body!.Value.Anatomy, save.OwnAnatomy) ?? ForcedHole(body.Value) : null;
         var parts = host.AimParts(peer, body?.Anatomy ?? Anatomy.NotSet) is { Count: > 0 } aimed ? aimed : null;
         var count = tags.TryGetValue(peer.Key, out var tag) ? tag.ClimaxCount : 0;
         if (landingWait.Expect(now, peer, count, new Landing(hole, parts, FullBodyDue(now), body)) is { } older) Land(now, older);
@@ -1608,7 +1608,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         var aimed = fallback.Parts ?? Shuffled();
         var (hole, parts) = due.Spot switch
         {
-            { } spot when LandingSpots.IsHole(spot) => (LandingSpots.CanTake(spot, body.Anatomy, save.Anatomy) ? spot : null, aimed),
+            { } spot when LandingSpots.IsHole(spot) => (LandingSpots.CanTake(spot, body.Anatomy, save.OwnAnatomy) ? spot : null, aimed),
             { } spot => (null, [spot, .. aimed.Where(p => p != spot)]),
             _ => (fallback.Hole, aimed),
         };
@@ -1646,6 +1646,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         }
         // Blacklisted, an unknown hole, no character, or Cummy unusable: nothing lands, and the credit still stands.
         if (outcome is not ("creampied" or "refreshed")) return true;
+        lastCreampieFrom[peer.Key] = now;
         Creampied?.Invoke(peer, hole, outcome);
 
         var mods = ModifierBook.For(save);

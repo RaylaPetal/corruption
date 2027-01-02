@@ -65,6 +65,12 @@ public sealed partial class MainWindow
             ImGui.SameLine();
         }
         if (ImGui.SmallButton("Follow the pregnancy")) bridges.BellyOverride = null;
+        if (Plugin.ObjectTable.LocalPlayer is { } wearer && ImGui.TreeNode("Worn models: belly bone, penis, pussy"))
+        {
+            Theme.MutedText($"Anatomy seen now: {bridges.Worn.Anatomy(wearer)?.ToString() ?? "nothing"}  Kept: {scene.Engine?.Save.DetectedAnatomy}  Belly follows: {bridges.Worn.FollowsBelly(wearer)?.ToString() ?? "unknown"}");
+            foreach (var line in bridges.Worn.Describe(wearer)) Theme.MutedText(line);
+            ImGui.TreePop();
+        }
 
         // The lying pose of labour, by hand and with its numbers, for tuning it on a body.
         var lieNow = bridges.LieOverride;

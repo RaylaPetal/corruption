@@ -120,6 +120,9 @@ public sealed partial class SceneEngine
     private readonly Dictionary<string, DateTime> lastCameTaken = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, DateTime> lastCameGiven = new(StringComparer.OrdinalIgnoreCase);
 
+    /// When a creampie from each player last landed, however it was seen.
+    private readonly Dictionary<string, DateTime> lastCreampieFrom = new(StringComparer.OrdinalIgnoreCase);
+
     /// When this character last came inside each hole of each partner, for "still full" and "both holes".
     private readonly Dictionary<(string Partner, string Hole), DateTime> givenHoles = [];
 
@@ -182,6 +185,15 @@ public sealed partial class SceneEngine
         CreditPartnerClimax(now, giver, hole);
     }
 
+    /// What the character's worn models show they have, each sample. Null when they show nothing, and then what was
+    /// seen before stands. It is kept, so it still holds in clothes and after a relog.
+    public void NoteDetectedAnatomy(Anatomy? seen)
+    {
+        if (seen is not { } anatomy || anatomy == Anatomy.NotSet || save.DetectedAnatomy == anatomy) return;
+        save.DetectedAnatomy = anatomy;
+        dirty = true;
+    }
+
     private bool IsSelf(PeerRecord player) => string.Equals(player.Key, selfKey, StringComparison.OrdinalIgnoreCase);
 
     /// The player is this character's scene partner now, as a credited climax needs.
@@ -221,10 +233,12 @@ public sealed partial class SceneEngine
             CreditPartnerClimax(now, giver, hole, landsNothing: hole is null);
             return;
         }
-        // The same climax, seen a second time: in the partner's tag first, or reported twice.
-        if (hole is null || Within(lastClimaxCredit, giver.Key, now, balance.SlappyCameRepeatSeconds)
-            || Within(lastCameTaken, giver.Key, now, balance.SlappyCameRepeatSeconds)) return;
+        // The same climax, seen a second time: reported twice, or credited from the partner's tag and landed inside
+        // already. One credited from the tag that hasn't landed inside is landed here: Slappy saw where it went.
+        if (hole is null || Within(lastCameTaken, giver.Key, now, balance.SlappyCameRepeatSeconds)
+            || Within(lastCreampieFrom, giver.Key, now, balance.SlappyCameRepeatSeconds)) return;
         lastCameTaken[giver.Key] = now;
+        landingWait.Forget(giver.Key);
         LandFromSlappy(now, giver, hole);
     }
 
@@ -271,20 +285,20 @@ public sealed partial class SceneEngine
         var pairs = inside.Select(l => (Giver: l.Other, Hole: l.Hole!)).DistinctBy(p => (p.Giver.Key, p.Hole)).ToList();
         if (pairs.Count == 1) return pairs[0];
         var read = pairs.Select(p => p.Giver).DistinctBy(g => g.Key)
-            .Select(g => (Giver: g, Hole: host.InsideOf(g, BodyOf(g)?.Anatomy ?? Anatomy.NotSet, save.Anatomy)))
+            .Select(g => (Giver: g, Hole: host.InsideOf(g, BodyOf(g)?.Anatomy ?? Anatomy.NotSet, save.OwnAnatomy)))
             .Where(r => r.Hole is not null && pairs.Any(p => p.Giver.Key == r.Giver.Key && p.Hole == r.Hole))
             .ToList();
         return read.Count == 1 ? (read[0].Giver, read[0].Hole!) : null;
     }
 
-    /// Lands a climax read from Slappy in its hole, through the judge in use. A giver without a tag is taken to have a
-    /// penis, since they filled this character; one with a tag follows the usual anatomy rules.
+    /// Lands a climax read from Slappy in its hole, through the judge in use. Slappy saw the giver come inside, so they
+    /// are taken to be able to, whatever anatomy their tag says. Only this character's own anatomy can rule a hole out.
     private void LandFromSlappy(DateTime now, PeerRecord peer, string hole)
     {
         // "Get layered" is Cummy's setting: with Slappy the holes' own settings decide.
         if (!LayerOnPartnerClimax && !SlappyOnly) return;
         var anatomy = BodyOf(peer)?.Anatomy ?? Anatomy.NotSet;
-        if (!LandingSpots.CanTake(hole, anatomy, save.Anatomy)) return;
+        if (!LandingSpots.CanTake(hole, Anatomy.Penis, save.OwnAnatomy)) return;
         var parts = host.AimParts(peer, anatomy) is { Count: > 0 } aimed ? aimed : Shuffled();
         if (CreampieFor(now, peer, hole, parts)) return;
         LayerSelfFor(peer, parts);
@@ -394,7 +408,7 @@ public sealed partial class SceneEngine
     private void UpdateLinks(PeerRecord partner)
     {
         if (!SlappyInUse || !StartSlappyLinks || save.Paused || host.IsExcluded(partner)) return;
-        if (host.InsideOnto(partner, save.Anatomy, BodyOf(partner)?.Anatomy ?? Anatomy.NotSet) is not { } hole) return;
+        if (host.InsideOnto(partner, save.OwnAnatomy, BodyOf(partner)?.Anatomy ?? Anatomy.NotSet) is not { } hole) return;
         // Moved to the other hole: the link Corruption started at the first one ends.
         foreach (var other in ownLinks.Where(l => l.Partner.Key == partner.Key && l.Hole != hole).ToList()) EndLink(other);
         if (!askedLinks.Add((partner.Key, hole))) return;

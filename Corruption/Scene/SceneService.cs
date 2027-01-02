@@ -211,6 +211,7 @@ public sealed class SceneService : IDisposable, IEngineHost
             slappyLinked = links.Count > 0;
             // Taken even when they won't be used, so old reports never wait for a later sample.
             var cames = SlappyCames(me);
+            engine.NoteDetectedAnatomy(bridges.Worn.Anatomy(me));
             engine.Busy = act is not null || slappyLinked || !PoseReader.IsPlain(me) || BusyFlags.Any(flag => Plugin.Condition[flag]);
             engine.TakePussyCreampies = settings.TakePussyCreampies;
             engine.TakeAssCreampies = settings.TakeAssCreampies;

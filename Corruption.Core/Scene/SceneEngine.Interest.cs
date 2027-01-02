@@ -43,10 +43,10 @@ public sealed partial class SceneEngine
     public InterestTag? InterestOf(PeerRecord player) => interests.TryGetValue(player.Key, out var tag) ? tag : null;
 
     /// The body label a nearby player chose to show. Empty when they chose none or their client sends none.
-    public string BodyLabelOf(PeerRecord player) => InterestCatalog.BodyName(InterestOf(player)?.Body ?? BodyLabel.NotSet);
+    public string BodyLabelOf(PeerRecord player) => InterestOf(player)?.BodyText ?? "";
 
     /// This character's own body label. Empty until one is chosen.
-    public string OwnBodyLabel => InterestCatalog.BodyName(save.BodyLabel);
+    public string OwnBodyLabel => InterestCatalog.BodyNames(InterestBook.BodiesOf(save));
 
     /// A nearby player's labels as one line: body, role and status tags.
     public string LabelsOf(PeerRecord player) => InterestOf(player)?.Line ?? "";
@@ -127,11 +127,10 @@ public sealed partial class SceneEngine
         host.SaveProgress();
     }
 
-    public void SetBodyLabel(BodyLabel body)
+    /// Shows or stops showing one body label. A character can show several.
+    public void SetBodyLabel(BodyLabel body, bool on)
     {
-        if (save.BodyLabel == body) return;
-        save.BodyLabel = body;
-        host.SaveProgress();
+        if (InterestBook.SetBody(save, body, on)) host.SaveProgress();
     }
 
     public void SetRole(Role role)

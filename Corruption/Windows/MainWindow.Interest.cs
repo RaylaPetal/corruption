@@ -13,7 +13,6 @@ namespace Corruption.Windows;
 public sealed partial class MainWindow
 {
     private static readonly string[] RoleNames = ["Not set", "Top", "Bottom", "Switch"];
-    private static readonly string[] BodyNames = ["Not set", "F", "F+", "M"];
     private static readonly string[] PingConsentNames = ["Nobody", "Bonded partners", "Anyone with Corruption nearby"];
 
     private string? statusTagNotice;
@@ -34,9 +33,16 @@ public sealed partial class MainWindow
             ImGui.AlignTextToFramePadding();
             Theme.MutedText("Body");
             ImGui.SameLine(110 * Scale);
-            var body = (int)save.BodyLabel;
-            if (Theme.Choice("interestBody", BodyNames, ref body)) engine.SetBodyLabel((BodyLabel)body);
-            if (ImGui.IsItemHovered()) ImGui.SetTooltip("F+ is a female body with a penis.");
+            var shown = InterestBook.BodiesOf(save);
+            foreach (var label in InterestCatalog.BodyLabels)
+            {
+                if (label == BodyLabel.NotSet) continue;
+                var on = shown.Contains(label);
+                if (ImGui.Checkbox($"{InterestCatalog.BodyName(label)}##interestBody{(int)label}", ref on)) engine.SetBodyLabel(label, on);
+                if (label == BodyLabel.FemalePlus && ImGui.IsItemHovered()) ImGui.SetTooltip("F+ is a female body with a penis.");
+                ImGui.SameLine();
+            }
+            ImGui.NewLine();
 
             ImGui.AlignTextToFramePadding();
             Theme.MutedText("Role");

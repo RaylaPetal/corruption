@@ -50,6 +50,34 @@ public class InterestCatalogTests
 public class InterestTagTests
 {
     [Fact]
+    public void MoreThanOneBodyLabelGoesOutAsTheFirstWithExtrasAnOlderClientIgnores()
+    {
+        var tag = new InterestTag(Role.Top, BodyLabel.Female, ["dtf"]) { MoreBodies = [BodyLabel.FemalePlus] };
+        Assert.Equal("L1|t|f|dtf,alsofplus", tag.Format());
+        Assert.Equal("L1|-|f|alsofplus,alsom", new InterestTag(Role.NotSet, BodyLabel.Female, []) { MoreBodies = [BodyLabel.FemalePlus, BodyLabel.Male] }.Format());
+        var read = InterestTag.Parse(tag.Format())!.Value;
+        Assert.Equal(tag, read);
+        Assert.Equal("F/F+", read.BodyText);
+        Assert.Equal("DTF", read.StatusText);
+        Assert.Equal("F/F+ · Top · DTF", read.Line);
+    }
+
+    [Fact]
+    public void ACharacterCanShowSeveralBodyLabelsInOneOrder()
+    {
+        var save = new CharacterSave();
+        Assert.True(InterestBook.SetBody(save, BodyLabel.Male, true));
+        Assert.True(InterestBook.SetBody(save, BodyLabel.Female, true));
+        Assert.False(InterestBook.SetBody(save, BodyLabel.Female, true));
+        Assert.Equal("F/M", InterestBook.TagOf(save).BodyText);
+        Assert.Equal("L1|-|f|alsom", InterestBook.TagOf(save).Format());
+        Assert.True(InterestBook.SetBody(save, BodyLabel.Female, false));
+        Assert.Equal("L1|-|m|-", InterestBook.TagOf(save).Format());
+        Assert.True(InterestBook.SetBody(save, BodyLabel.Male, false));
+        Assert.Equal("", InterestBook.TagOf(save).BodyText);
+    }
+
+    [Fact]
     public void LooksLikeTheOtherTags()
     {
         Assert.Equal("L1|t|p|dtf,free", new InterestTag(Role.Top, BodyLabel.FemalePlus, ["dtf", "free"]).Format());
@@ -265,7 +293,7 @@ public class InterestEngineTests
     {
         var r = Rig();
         r.Engine.SetRole(Role.Top);
-        r.Engine.SetBodyLabel(BodyLabel.Male);
+        r.Engine.SetBodyLabel(BodyLabel.Male, true);
         Assert.Null(r.Engine.SetStatusTag("dtf", true));
         r.Run(5);
         Assert.Equal(["L1|-|-|-", "L1|t|m|dtf"], r.Host.InterestTags);
@@ -379,13 +407,13 @@ public class InterestEngineTests
         var r = Rig();
         r.Save.Anatomy = Anatomy.Vagina;
         r.Host.PenisBones = true;
-        r.Engine.SetBodyLabel(BodyLabel.Male);
+        r.Engine.SetBodyLabel(BodyLabel.Male, true);
         r.Engine.SetRole(Role.Switch);
         r.Run(1);
         Assert.Equal("M", r.Engine.OwnBodyLabel);
         Assert.Equal("M · Switch", r.Engine.OwnPlate.Interest);
         Assert.Equal("L1|s|m|-", r.Host.InterestTags[^1]);
-        r.Engine.SetBodyLabel(BodyLabel.NotSet);
+        r.Engine.SetBodyLabel(BodyLabel.Male, false);
         r.Run(1);
         Assert.Equal("Switch", r.Engine.OwnPlate.Interest);
     }
