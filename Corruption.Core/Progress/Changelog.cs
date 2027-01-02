@@ -11,14 +11,15 @@ public static class Changelog
     [
         new("0.4.5.4",
         [
-            "Leaderboard: a new page, off until you join in Settings > Leaderboard. Joining lists this character by name and world, or by an alias you pick, with its prestige and level. You can leave whenever you like.",
-            "Two boards: Levels ranks everyone by prestige and level. Ranked season starts everyone from nothing each month and counts the XP you earn, without the prestige and level bonuses, so a new player climbs as fast as a veteran.",
+            "Leaderboard: a new page, off until you join in Settings > Leaderboard. Joining lists this character by name and world, or by an alias you pick, with its prestige and level. Only players who are on it can see it, and you can leave whenever you like.",
+            "Two boards: Levels ranks everyone by prestige and level. Ranked season starts everyone from nothing each month and counts the XP you earn as you play, without the prestige and level bonuses, so a new player climbs as fast as a veteran.",
             "Season tiers: Initiate, Acolyte, Devotee, Zealot, Archon, and Sovereign for the top 10. Each tier you reach unlocks a title.",
             "Each difficulty has its own boards, and you can search a board by name.",
             "Levels no longer stop at 100. Every level past it takes 10,000 XP, and you can prestige at 100 or any time after.",
-            "Backup code: Settings > Profile can keep an encrypted copy of this character's progress on the Corruption server and give you a code that brings it back on any PC, with your leaderboard entry. Nothing is stored until you create one.",
+            "Backup code: Settings > Profile & backup can keep an encrypted copy of this character's progress on the Corruption server and give you a code that brings it back on any PC, with your leaderboard entry. Nothing is stored until you create one.",
             "Players online: the top of the window shows how many players have Corruption running. For this the plugin sends a nameless ping every 10 minutes while you're logged in. Turn it off in Settings > Leaderboard.",
             "Corruption's chat messages now start with a purple [Corruption].",
+            "The README's Safety and privacy section lists everything the server receives.",
         ]),
         new("0.4.5.3",
         [

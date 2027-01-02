@@ -6,7 +6,7 @@ It is not part of the plugin build or the release workflow.
 
 ## What it stores
 
-For each entry: an identifier (a hash of the character's id, made in the plugin), the shown name and world **or** an alias, prestige, level, the times needed for ranking and the speed limit, the allowance, and the identifier of the install key that owns it. No network addresses are stored in the database, and log lines carry only a refusal code and a route.
+For each entry: an identifier (a hash of the character's id, made in the plugin), the shown name and world **or** an alias, prestige, level, the times needed for ranking and the speed limit, the allowance, and the identifier of the install key that owns it. A network address is never stored as it is: the online count, backups and new entries keep a hash of the address and the day, for their per-address limits, and those rows are dropped within a day. Log lines carry only a refusal code or an error message and a route.
 
 When a player leaves, the name, world, alias and key are cleared at once. A nameless record of the standing stays for 30 days so that leaving and joining again doesn't reset the speed limit, then a daily job deletes it.
 
@@ -32,11 +32,15 @@ Set in `wrangler.toml` as variables, so they change with a redeploy and no code 
 |---|---|---|
 | `RATE_XP_PER_HOUR` | 12000 | how fast an entry's allowance grows, by the clock |
 | `ALLOWANCE_MAX_XP` | 450000 | the most it holds, a little over one prestige |
-| `FIRST_RATE_XP_PER_HOUR` | 4000 | cap on a first standing, per hour since `EPOCH` |
+| `FIRST_RATE_XP_PER_HOUR` | 2500 | cap on a first standing, per hour since `EPOCH` |
 | `FIRST_ALLOWANCE_XP` | 36000 | the allowance a new entry starts with, so a fast first session isn't held up |
 | `EPOCH` | 2026-11-07 | the plugin's first release |
 
 The relay has its own copy of the level curve in `src/rules.ts` (`100 + 10 * level^1.5`, cap 100). If the plugin's curve in `balance.json` ever changes, change it there too, and update the pinned totals in `test/rules.test.ts` and in the plugin's `BoardScoreTests`.
+
+## How many entries
+
+A character id is whatever the plugin sends and a key costs nothing to make, so two counts keep made-up entries from filling the board: one address can add `ENTRIES_MADE_A_DAY` (5) entries the relay has no record of in a UTC day, counted under a hash of the address and the day like backups are, and one key can hold `ENTRIES_PER_KEY` (40) listed entries. Past either, the answer is `too_many`.
 
 ## Who can read the lists
 

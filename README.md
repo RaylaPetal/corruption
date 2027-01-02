@@ -4,7 +4,7 @@
 
 Play your favourite animation mods with someone nearby, build arousal together, climax, and level up through the tiers of corruption. Bond with your favourite partners, unlock titles, shop with Sins, and climax through [Slappy & Grabby](https://github.com/CandyAppleUwU/SlappyGrabby) or [Cummy](https://github.com/RaylaPetal/cummy).
 
-No server, no accounts, no pairing codes. Everything stays on your own PC.
+No accounts and no pairing codes. Your progress stays on your own PC; the optional leaderboard and backup code are the only things that use a server, and [what it receives](#what-the-server-receives) is listed below.
 
 ---
 
@@ -46,9 +46,16 @@ Your animations don't need to match. Each of you just plays something from your 
 - A summary pops up when a scene ends, with XP, Sins, climaxes and who it was with.
 
 ### 📈 Levels and prestige
-- Climb from level 1 to 100 through the corruption tiers.
-- At 100, **prestige** for a star and a permanent XP boost.
+- Climb from level 1 to 100 through the corruption tiers, and keep levelling past 100 for as long as you like.
+- From 100 on, **prestige** whenever you want for a star and a permanent XP boost.
 - Watchers, streaks, bonds and being marked or filled all add XP.
+
+### 🏆 Leaderboard (optional)
+- **Join in Settings → Leaderboard**, under your character's name and world or an alias you pick. Nobody is on it until they join, and only players who are on it can see it.
+- **Levels:** everyone ranked by prestige and level, with crowns for the top ten. Search for anyone by name.
+- **Ranked season:** a new race every month, counted only from the XP you earn in it, so a new player and a veteran start level. Climb from Initiate to Sovereign and keep the rank's title.
+- **One board per difficulty,** so Relaxed, Normal and Hard each compete among themselves.
+- **Online count:** the main window shows how many players have Corruption running.
 
 ### 💞 Bonds
 - Bond with up to **5** favourite partners from **Nearby**.
@@ -125,8 +132,19 @@ Your animations don't need to match. Each of you just plays something from your 
 - **Hide me:** `/corr hide` makes you invisible to other Corruption players.
 - **Only synced players** ever see your Corruption info. Everyone else sees nothing.
 - **Pings are yours to allow.** **Settings → General → Pings** decides who can ping you: nobody, bonded partners or anyone. Mute a player from their ping and they're never shown again. Nobody is told when their ping isn't shown. A player can ping you once a minute at most.
-- **Your progress is yours.** It's saved on your PC, with daily backups kept automatically. Export or import it any time from **Settings → Backup**. The save and its exports are sealed, so one edited by hand isn't loaded, and a level that rises faster than it can be earned shows a **?** to other players.
+- **Your progress is yours.** It's saved on your PC, with daily backups kept automatically. Export or import it any time from **Settings → Profile & backup**. The save and its exports are sealed, so one edited by hand isn't loaded, and a level that rises faster than it can be earned shows a **?** to other players.
+- **A backup code, if you want one.** **Settings → Profile & backup** can make a code that stores your progress online, encrypted on your PC before it leaves, and restores it on any computer.
 - **Lalafells** can't take part, as themselves or as a partner. Their progress is kept in case they change race.
+
+### What the server receives
+
+Corruption has one small server, run by the plugin's author on Cloudflare. Scenes, partners, bonds, pings and everything else still go directly between synced players and never touch it. It only gets this:
+
+- **Online count (on by default).** While you're logged in, the plugin says "one session is here" every ten minutes under a random id that is made new each time the plugin loads and isn't tied to your character, name or install. The server keeps a scrambled form of your network address for a day so one place can't inflate the number. Turn it off in **Settings → Leaderboard** or in the setup window.
+- **Leaderboard (only if you join).** The name and world you chose to show, or your alias; your prestige, level, XP and difficulty; a scrambled id for the character and one for your install, which is how the server knows an entry is yours. Leaving removes your name at once. A nameless record of the standing stays for 30 days, then it's deleted.
+- **Backup code (only if you make one).** Your progress, encrypted with the code on your PC. The server never sees the code and can't read the backup. Delete it any time from the same page; one that isn't refreshed for a year is deleted by itself.
+
+Nothing else is sent, and nothing is sold or shared. The server's code is in [`relay/`](relay/), with the full list of what it stores in its [README](relay/README.md).
 
 ---
 
@@ -152,6 +170,8 @@ dotnet build Corruption.slnx
 dotnet test --project Corruption.Tests/Corruption.Tests.csproj
 ```
 Needs the .NET 10 SDK and Dalamud installed once. A Debug build loaded as a dev plugin has a **Debug** tab with a simulated partner.
+
+**Server:** the leaderboard, online count and backups are a Cloudflare Worker with a D1 database in [`relay/`](relay/). Its [README](relay/README.md) covers the requests, the rules it enforces, running it locally and deploying it.
 
 **Releasing:** bump `<Version>` in `Corruption/Corruption.csproj`, commit to `main`, and push a matching tag (`v0.1.1.0`). The workflow builds, tests, publishes and updates `repo.json`. A tag ending in `-testing` publishes a testing build only.
 

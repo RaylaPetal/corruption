@@ -807,3 +807,27 @@ describe("online count from one address", () => {
     expect((await here(id(11), T0 + 970, "203.0.113.5")).body).toEqual({ online: 3 });
   });
 });
+
+describe("how many entries", () => {
+  it("lets one address add a few new entries a day and not more", async () => {
+    const me = await newInstall();
+    const add = (n: number, now: number) => signed(me, "PUT", { character: characterId(n), alias: "Filler " + n, prestige: 0, level: 2 }, now, { address: "203.0.113.77" });
+    for (let n = 1; n <= 5; n++) expect((await handle(await add(n, T0), env, T0)).status).toBe(200);
+    expect(await (await handle(await add(6, T0), env, T0)).json()).toEqual({ error: "too_many" });
+    expect(await rowOf(characterId(6))).toBeNull();
+    // One it already has is updated as before, and tomorrow there is room again.
+    expect((await handle(await add(1, T0 + 60), env, T0 + 60)).status).toBe(200);
+    expect((await handle(await add(6, T0 + DAY), env, T0 + DAY)).status).toBe(200);
+  });
+
+  it("lets one key hold only so many entries", async () => {
+    const me = await newInstall();
+    const rows = [];
+    for (let n = 1; n <= 40; n++) rows.push(env.DB.prepare(
+      "INSERT INTO entries (character, alias, prestige, level, total_xp, reached_at, updated_at, allowance, owner_key) VALUES (?1, ?2, 0, 2, 0, ?3, ?3, 0, ?4)",
+    ).bind(characterId(100 + n), "Held " + n, T0, me.keyId));
+    await env.DB.batch(rows);
+    expect((await put(me, { character: characterId(1), alias: "One More", prestige: 0, level: 2 }, T0)).body).toEqual({ error: "too_many" });
+    expect((await put(me, { character: characterId(101), alias: "Held 1", prestige: 0, level: 3 }, T0 + HOUR)).status).toBe(200);
+  });
+});

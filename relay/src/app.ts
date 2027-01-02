@@ -79,6 +79,9 @@ interface EntryRow {
 export const SEASON_GRACE_SECONDS = 600;
 /** One address counts for this many plugin sessions at most. */
 export const SESSIONS_PER_ADDRESS = 6;
+/** Entries the relay had no record of that one address can add in a UTC day, and listed entries one key can hold. */
+export const ENTRIES_MADE_A_DAY = 5;
+export const ENTRIES_PER_KEY = 40;
 
 interface SeasonRules {
   thresholds: number[];
@@ -137,13 +140,14 @@ export async function handle(request: Request, env: Env, now: number, options: H
     }
     if (url.pathname === "/v1/backup") return await backup(request, env, now, address);
     if (url.pathname === "/v1/presence" && (request.method === "PUT" || request.method === "DELETE")) return await presence(request, env, now, options, address);
-    if (url.pathname === "/v1/entry" && request.method === "PUT") return await putEntry(request, env, now);
+    if (url.pathname === "/v1/entry" && request.method === "PUT") return await putEntry(request, env, now, address);
     if (url.pathname === "/v1/entry" && request.method === "DELETE") return await deleteEntry(request, env, now);
     return json({ error: "not_found" }, 404);
   } catch (error) {
     if (error instanceof Refusal) {
-      // The code and the route only: never a name, a key or a character id.
-      console.log(`refused ${error.code} ${request.method} ${url.pathname}`);
+      // The code and the route only: never a name, a key or a character id. Not the flood limit's own refusals:
+      // a flood would write a line for every request of it.
+      if (error.code !== "too_many") console.log(`refused ${error.code} ${request.method} ${url.pathname}`);
       return json({ error: error.code, ...error.extra }, STATUS[error.code]);
     }
     // The message too: the database's name columns and indexes, never what was in them.
@@ -228,7 +232,7 @@ async function checkBlocked(env: Env, keyId: string, character: string, shown: s
     throw new Refusal("not_allowed");
 }
 
-async function putEntry(request: Request, env: Env, now: number): Promise<Response> {
+async function putEntry(request: Request, env: Env, now: number, address: string): Promise<Response> {
   const { body, keyId } = await readSigned(request, now);
   const character = body.character as string;
   const { prestige, level } = body as { prestige: number; level: number };
@@ -275,6 +279,17 @@ async function putEntry(request: Request, env: Env, now: number): Promise<Respon
   let dayXp = 0;
   let bucket = 0;
   let days = 0, hot = 0, writes = 0;
+  // A made-up character costs nothing to send, so an address can only add a few new ones a day and a key can only
+  // hold so many. Counted under a hash of the address and the day, which the daily job drops.
+  const who = await sha256Hex(`entry:${day}:${address}`);
+  if (!row || row.owner_key !== keyId) {
+    const [made, held] = await env.DB.batch<Record<string, unknown>>([
+      env.DB.prepare("SELECT made FROM backup_use WHERE day = ?1 AND who = ?2").bind(day, who),
+      env.DB.prepare("SELECT COUNT(*) AS held FROM entries WHERE owner_key = ?1 AND deleted_at IS NULL").bind(keyId),
+    ]);
+    if (!row && Number(made?.results[0]?.made ?? 0) >= ENTRIES_MADE_A_DAY) throw new Refusal("too_many");
+    if (Number(held?.results[0]?.held ?? 0) >= ENTRIES_PER_KEY) throw new Refusal("too_many");
+  }
   if (!row) {
     const verdict = judgeFirst(total, now, limits);
     if (!verdict.ok) throw new Refusal("too_fast", { retryAfter: verdict.retryAfter });
@@ -324,8 +339,12 @@ async function putEntry(request: Request, env: Env, now: number): Promise<Respon
     ).bind(name, character, now),
   ];
 
+  const count = row ? [] : [
+    env.DB.prepare("INSERT INTO backup_use (day, who, made, writes) VALUES (?1, ?2, 1, 0) ON CONFLICT (day, who) DO UPDATE SET made = made + 1").bind(day, who),
+  ];
+
   try {
-    await env.DB.batch([...evict, env.DB.prepare(
+    await env.DB.batch([...evict, ...count, env.DB.prepare(
       "INSERT INTO entries (character, name, world, alias, prestige, level, total_xp, reached_at, updated_at, allowance, owner_key, deleted_at,"
       + " season, season_xp, season_at, day, day_xp, difficulty, xp, season_bucket, season_days, season_hot, season_writes)"
       + " VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, NULL, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22)"
